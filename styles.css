@@ -335,6 +335,12 @@ main, .nav { position: relative; z-index: 2; }
 .cred h4 { font: 600 1.12rem/1.25 var(--display); margin: 8px 0 6px; }
 .cred p { color: var(--muted); font-size: .87rem; line-height: 1.5; }
 .cred p b { color: var(--saffron); font-weight: 600; }
+.cred.has-logo { padding-left: 88px; min-height: 96px; }
+.cred-logo {
+  position: absolute; left: 22px; top: 22px; z-index: 1; width: 48px; height: 48px; border-radius: 12px;
+  object-fit: contain; box-shadow: 0 0 0 1px var(--line-2), 0 8px 20px -8px rgba(0,0,0,.6);
+}
+.cred-logo.sju { background: #fff; padding: 3px; }
 .cred .grade { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .cred .grade span { font-size: .8rem; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); }
 .cred .grade span:last-child { border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
@@ -488,6 +494,8 @@ main, .nav { position: relative; z-index: 2; }
 }
 @media (max-width: 560px) {
   .stats { grid-template-columns: 1fr; }
+  .cred.has-logo { padding-left: 76px; }
+  .cred-logo { left: 16px; width: 44px; height: 44px; }
   .creds > div:last-child .cred-grid { grid-template-columns: 1fr; }
   .nav nav { gap: 14px; font-size: .85rem; }
   .btn { padding: 14px 22px; }
