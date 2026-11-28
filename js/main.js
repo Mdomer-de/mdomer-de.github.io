@@ -1,4 +1,5 @@
 import { createConstellation } from "./constellation.js";
+import { initHobbies } from "./hobbies.js";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -50,6 +51,7 @@ function stageProgress() {
 
 /* ---------------- Skills constellation ---------------- */
 createConstellation($("#constellation"), $("#skill-detail"), { reduced });
+initHobbies({ reduced });
 
 /* ---------------- Clock & year ---------------- */
 const clockFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -302,6 +304,12 @@ if (!gsap || !ScrollTrigger || reduced) {
   gsap.from(".tl-line i", {
     scaleY: 0, ease: "none",
     scrollTrigger: { trigger: ".timeline", start: "top 70%", end: "bottom 65%", scrub: true },
+  });
+
+  /* ---------------- Chessboard tilts upright as it scrolls in ---------------- */
+  gsap.fromTo("#chessboard", { "--tilt": "62deg", "--spin": "-28deg" }, {
+    "--tilt": "38deg", "--spin": "-10deg", ease: "none",
+    scrollTrigger: { trigger: ".chess-stage", start: "top bottom", end: "center 45%", scrub: true },
   });
 
   /* ---------------- Contact marquee responds to scroll velocity ---------------- */
