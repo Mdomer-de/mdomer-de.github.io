@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mohammed Omer Khan — Economics, Analysis &amp; International Business</title>
+  <meta name="description" content="Mohammed Omer Khan — Economics &amp; Statistics graduate, M.A. International Business and Leadership at SRH Hamburg. Analytical and commercial work bridging India and Germany." />
+  <meta name="theme-color" content="#05060a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js");</script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <!-- PRELOADER -->
+  <div class="preloader" aria-hidden="true">
+    <div class="pre-inner">
+      <svg class="pre-chart" viewBox="0 0 200 110">
+        <g class="pre-dots">
+          <circle cx="22" cy="92" r="2"/><circle cx="38" cy="78" r="2"/><circle cx="51" cy="88" r="2"/><circle cx="64" cy="70" r="2"/>
+          <circle cx="80" cy="74" r="2"/><circle cx="92" cy="58" r="2"/><circle cx="108" cy="62" r="2"/><circle cx="120" cy="46" r="2"/>
+          <circle cx="134" cy="52" r="2"/><circle cx="148" cy="34" r="2"/><circle cx="162" cy="40" r="2"/><circle cx="178" cy="22" r="2"/>
+        </g>
+        <path class="pre-line" d="M12 96 L190 16" pathLength="1" />
+      </svg>
+      <div class="pre-meta mono"><span>Calibrating model</span><span class="pre-count">000</span></div>
+      <div class="pre-name">Mohammed Omer Khan</div>
+    </div>
+  </div>
+
+  <!-- 3D universe -->
+  <canvas id="universe" aria-hidden="true"></canvas>
+  <div class="city-labels" aria-hidden="true">
+    <div class="city-label" data-city="hamburg"><i></i><span>Hamburg</span></div>
+    <div class="city-label" data-city="bangalore"><i></i><span>Bangalore</span></div>
+    <div class="city-label" data-city="hyderabad"><i></i><span>Hyderabad</span></div>
+  </div>
+
+  <!-- cursor + chrome -->
+  <div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"></div>
+  <div class="scroll-progress" aria-hidden="true"><i></i></div>
+
+  <header class="nav">
+    <a href="#top" class="logo" data-magnetic>MOK<span>.</span></a>
+    <nav>
+      <a href="#about" class="hide-sm">About</a>
+      <a href="#work">Work</a>
+      <a href="#experience" class="hide-sm">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="nav-cv" href="Khan_Mohammed_Omer_CV.pdf" target="_blank" rel="noopener" data-magnetic>CV <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow mono" data-hero>
+          <span class="pulse"></span> Hamburg, Germany · Economics &amp; Statistics
+        </p>
+        <h1 class="hero-name" aria-label="Mohammed Omer Khan">
+          <span class="line" data-split>Mohammed</span>
+          <span class="line grad" data-split>Omer Khan</span>
+        </h1>
+        <p class="hero-role" data-hero>
+          I turn <span class="scramble mono" id="scramble">markets</span> into decisions.
+        </p>
+        <p class="hero-lead" data-hero>
+          Economist by training, analyst by habit, and a working bridge between India and Germany.
+          M.A. International Business &amp; Leadership at SRH Hamburg.
+        </p>
+        <div class="hero-cta" data-hero>
+          <a class="btn btn-primary" href="#work" data-magnetic><span>Explore my work</span></a>
+          <a class="btn btn-ghost" href="Khan_Mohammed_Omer_CV.pdf" target="_blank" rel="noopener" data-magnetic><span>Download CV ↓</span></a>
+        </div>
+      </div>
+
+      <div class="hero-foot" data-hero>
+        <div class="avail">
+          <div class="avatar portrait" data-portrait data-photo="assets/avatar.jpg" data-video="">
+            <span class="monogram">MOK</span>
+          </div>
+          <div>
+            <p class="avail-title"><span class="dot"></span> Available</p>
+            <p class="avail-sub">Working student · 4–6 month internships · 2027 graduate programmes · full-time from April 2027</p>
+          </div>
+        </div>
+        <div class="scroll-cue mono"><span>Scroll</span><i></i></div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats" aria-label="Highlights">
+      <article class="stat" data-reveal>
+        <div class="viz">
+          <svg class="donut" viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52"/><circle class="fill" cx="60" cy="60" r="52" data-donut="0.343"/></svg>
+        </div>
+        <p class="stat-num"><span data-count="33">0</span><small>%</small></p>
+        <p class="stat-label">Applicant-to-enrolment conversion — <b>12 of 35</b> advised students enrolled</p>
+      </article>
+      <article class="stat" data-reveal>
+        <div class="viz dots" aria-hidden="true">
+          <i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i><i class="hit"></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="stat-num"><span data-count="16">0</span></p>
+        <p class="stat-label">Hamburg cafés &amp; roasteries pitched face-to-face — <b>6</b> asked for follow-up samples</p>
+      </article>
+      <article class="stat" data-reveal>
+        <div class="viz bar-viz" aria-hidden="true"><div class="bar"><i></i></div><div class="bar-scale mono"><span>0</span><span>600</span></div></div>
+        <p class="stat-num"><span data-count="95.2" data-decimals="1">0</span><small>%</small></p>
+        <p class="stat-label">Pre-University distinction — <b>571 / 600</b> in Physics, Chemistry, Maths &amp; Biology</p>
+      </article>
+      <article class="stat" data-reveal>
+        <div class="viz medal-viz" aria-hidden="true">
+          <svg class="medal" viewBox="0 0 80 80"><defs><linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6fb"/><stop offset=".5" stop-color="#9aa6c2"/><stop offset="1" stop-color="#e3e8f2"/></linearGradient></defs><circle cx="40" cy="40" r="30" fill="url(#silver)"/><circle cx="40" cy="40" r="23" fill="none" stroke="#6b7690" stroke-width="1.5"/><text x="40" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="#3b4459" font-family="Space Grotesk, sans-serif">2</text></svg>
+        </div>
+        <p class="stat-num"><span data-count="29">0</span></p>
+        <p class="stat-label">State teams competed — I captained <b>Karnataka to national silver</b> in futsal</p>
+      </article>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="about section" data-stage>
+      <div class="section-head">
+        <span class="section-index mono">(01)</span>
+        <h2 class="section-title" data-split-title>About</h2>
+      </div>
+      <div class="about-grid">
+        <aside class="about-side" data-reveal>
+          <figure class="portrait-card portrait" data-portrait data-photo="assets/portrait.jpg" data-video="">
+            <span class="monogram">MOK</span>
+            <figcaption class="portrait-cap">
+              <span class="mono">53.55° N · 9.99° E</span>
+              <strong>Hamburg</strong>
+            </figcaption>
+            <span class="corner tl" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
+          </figure>
+          <h3 class="mini-title mono">Languages</h3>
+          <ul class="meters">
+            <li><span>English</span><div class="meter"><i style="--v:.9"></i></div><em>C1</em></li>
+            <li><span>German</span><div class="meter"><i style="--v:.5"></i></div><em>B1 → B2</em></li>
+            <li><span>Urdu</span><div class="meter"><i style="--v:1"></i></div><em>Native</em></li>
+            <li><span>Hindi</span><div class="meter"><i style="--v:.9"></i></div><em>Fluent</em></li>
+            <li><span>Kannada</span><div class="meter"><i style="--v:.55"></i></div><em>Conv.</em></li>
+          </ul>
+        </aside>
+        <div class="about-text">
+          <p class="scrub-text big">
+            I'm an Economics and Statistics graduate who likes it when the numbers lead to a decision
+            someone actually acts on.
+          </p>
+          <p class="scrub-text">
+            My grounding is quantitative — econometrics, statistical inference, time series and financial
+            economics from St. Joseph's University in Bangalore — extended by certifications in financial
+            markets from <em>Yale</em> and credit risk through a <em>Goldman Sachs</em> simulation.
+          </p>
+          <p class="scrub-text">
+            In practice I've pitched Indian speciality coffee to Hamburg roasteries and guided students from
+            India into German universities: analysis, client meetings and clean records, end to end.
+          </p>
+          <div class="thesis" data-reveal>
+            <span class="mono">M.A. thesis · from Oct 2026</span>
+            <p>Dependency on concentrated AI providers across sectors — and what it means operationally.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills" class="skills section">
+      <div class="section-head">
+        <span class="section-index mono">(02)</span>
+        <h2 class="section-title" data-split-title>Skill network</h2>
+      </div>
+      <div class="constellation-wrap" data-reveal>
+        <canvas id="constellation" aria-hidden="true"></canvas>
+        <div class="skill-detail" id="skill-detail" aria-live="polite">
+          <span class="mono sd-group">Hover a node</span>
+          <strong class="sd-name">Every skill, and where it was used</strong>
+          <p class="sd-text">Lines show how my skills connect across finance, tools and commercial work.</p>
+        </div>
+        <ul class="sr-only">
+          <li>Finance &amp; analysis: econometrics, statistical modelling, valuation and risk, credit and counterparty analysis, benchmarking, structured document review</li>
+          <li>Tools: Excel, PowerPoint, Word, Outlook, Python, SQL, R, Tableau</li>
+          <li>Commercial: client advisory, B2B presentation, lead qualification, stakeholder management, India–Germany cross-border work</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- WORK -->
+    <section id="work" class="work" data-stage>
+      <div class="work-head">
+        <div class="section-head">
+          <span class="section-index mono">(03)</span>
+          <h2 class="section-title" data-split-title>Selected work</h2>
+        </div>
+        <p class="work-counter mono"><span id="work-current">01</span> / 06</p>
+      </div>
+      <div class="work-track">
+        <article class="case tilt">
+          <span class="case-no mono">01</span>
+          <p class="case-tag mono">Ginimao Estate · Market development</p>
+          <h3>Bringing Indian speciality coffee to Hamburg</h3>
+          <p>Presented estate samples face-to-face to 16 speciality cafés and roasteries, including one structured tasting.</p>
+          <p class="case-metric"><b>6 / 16</b> requested follow-up samples</p>
+        </article>
+        <article class="case tilt">
+          <span class="case-no mono">02</span>
+          <p class="case-tag mono">Ginimao Estate · Product analysis</p>
+          <h3>Variety benchmarking &amp; buyer-feedback system</h3>
+          <p>Benchmarked 8 inbound sample sets against taste preferences from 12 logged tastings to decide what to offer each buyer — and built the sole Excel record keeping every tasting comparable.</p>
+          <p class="case-metric"><b>8</b> sample sets · <b>12</b> tastings</p>
+        </article>
+        <article class="case tilt">
+          <span class="case-no mono">03</span>
+          <p class="case-tag mono">Germandians · Client acquisition</p>
+          <h3>University admissions advisory pipeline</h3>
+          <p>One-on-one advisory calls on university choice and strategy, document review against each university's criteria, and every stage tracked in one workbook.</p>
+          <p class="case-metric"><b>33%</b> conversion · 12 of 35 enrolled</p>
+        </article>
+        <article class="case tilt">
+          <span class="case-no mono">04</span>
+          <p class="case-tag mono">Goldman Sachs via Forage · 2026</p>
+          <h3>Credit risk job simulation</h3>
+          <p>Credit risk assessment and counterparty analysis in a simulated risk-team setting.</p>
+          <p class="case-metric">Credit &amp; counterparty risk</p>
+        </article>
+        <article class="case tilt">
+          <span class="case-no mono">05</span>
+          <p class="case-tag mono">M.A. thesis · from Oct 2026</p>
+          <h3>Concentration risk in AI providers</h3>
+          <p>How organisations across sectors depend on a handful of AI providers, and what that means operationally.</p>
+          <p class="case-metric">Research in progress</p>
+        </article>
+        <article class="case tilt">
+          <span class="case-no mono">06</span>
+          <p class="case-tag mono">B.Sc. Economics &amp; Statistics</p>
+          <h3>Quantitative foundations</h3>
+          <p>Econometrics, regression and time series analysis, probability theory, financial and monetary economics, game theory, R programming.</p>
+          <p class="case-metric">St. Joseph's University, Bangalore</p>
+        </article>
+        <a class="case case-cta" href="Khan_Mohammed_Omer_CV.pdf" target="_blank" rel="noopener">
+          <span class="mono">The full story</span>
+          <h3>Download my CV <span aria-hidden="true">↗</span></h3>
+        </a>
+      </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section id="experience" class="experience section">
+      <div class="section-head">
+        <span class="section-index mono">(04)</span>
+        <h2 class="section-title" data-split-title>Experience</h2>
+      </div>
+      <div class="timeline">
+        <div class="tl-line"><i></i></div>
+        <article class="role" data-reveal>
+          <p class="when mono">Sep 2025 — Present</p>
+          <div class="role-body">
+            <h3>Market Development &amp; Product Analysis</h3>
+            <p class="org">Ginimao Estate <span>· Bangalore / Hamburg</span></p>
+            <p class="desc">Speciality coffee estate exporting green beans from India to the EU.</p>
+            <ul>
+              <li>Secured 6 follow-up sample requests from 16 Hamburg cafés and roasteries.</li>
+              <li>Chose varieties per buyer by benchmarking 8 sample sets against 12 logged tastings.</li>
+              <li>Built the sole Excel record of buyer feedback with one consistent field set.</li>
+              <li>Presented variety comparisons to owner-level decision-makers.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="when mono">Jun — Aug 2025</p>
+          <div class="role-body">
+            <h3>Client Acquisition</h3>
+            <p class="org">Germandians <span>· Hyderabad</span></p>
+            <p class="desc">Education consultancy managing German university admissions for Indian applicants.</p>
+            <ul>
+              <li>Converted 12 of 35 applicants into confirmed enrolments (33%).</li>
+              <li>Reviewed transcripts and statements of purpose for all 35 applicants, flagging gaps before submission.</li>
+              <li>Tracked every applicant and stage in a single workbook — the sole record for deadlines.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="role" data-reveal>
+          <p class="when mono">2023</p>
+          <div class="role-body">
+            <h3>Captain, Karnataka State Futsal Team</h3>
+            <p class="org">Futsal Association of India</p>
+            <p class="desc">Led the squad to national silver against 29 state teams. Today I play for SC Teutonia 1910 e.V. in Hamburg — and play chess.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="creds">
+        <div>
+          <h3 class="mini-title mono">Education</h3>
+          <div class="cred-grid">
+            <article class="cred tilt" data-reveal><span class="mono">2025 — 2027</span><h4>M.A. International Business &amp; Leadership</h4><p>SRH University of Applied Sciences, Hamburg · current average 2.0</p></article>
+            <article class="cred tilt" data-reveal><span class="mono">2021 — 2024</span><h4>B.Sc. Economics &amp; Statistics</h4><p>St. Joseph's University, Bangalore</p></article>
+            <article class="cred tilt" data-reveal><span class="mono">2019 — 2021</span><h4>Pre-University (PCMB)</h4><p>Allama Iqbal PU College, Bangalore · distinction 95.2%</p></article>
+          </div>
+        </div>
+        <div>
+          <h3 class="mini-title mono">Certifications</h3>
+          <div class="cred-grid">
+            <article class="cred tilt" data-reveal><span class="mono">Yale University · 2026</span><h4>Financial Markets</h4><p>Valuation, risk management, debt &amp; equity markets, behavioural finance</p></article>
+            <article class="cred tilt" data-reveal><span class="mono">Goldman Sachs · Forage · 2026</span><h4>Risk Job Simulation</h4><p>Credit risk assessment and counterparty analysis</p></article>
+            <article class="cred tilt" data-reveal><span class="mono">Google · 2026</span><h4>Data Analytics Professional</h4><p>Data cleaning, spreadsheets, SQL, Python, R, Tableau</p></article>
+            <article class="cred tilt" data-reveal><span class="mono">GrowthSchool</span><h4>Generative AI Mastermind</h4><p>LLM fundamentals, AI-driven automation, custom GPT agents</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="contact" data-stage>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Let's talk —</span><span>Let's talk —</span><span>Let's talk —</span><span>Let's talk —</span>
+        </div>
+      </div>
+      <div class="contact-inner">
+        <p class="contact-lead" data-reveal>Hiring a working student, an intern or a 2027 graduate? Based in Hamburg, open to relocation.</p>
+        <a class="contact-mail" href="mailto:mdomergermany@gmail.com" data-magnetic data-reveal>mdomergermany@gmail.com</a>
+        <div class="contact-links" data-reveal>
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/mohammedomerkhan" target="_blank" rel="noopener" data-magnetic><span>LinkedIn ↗</span></a>
+          <a class="btn btn-ghost" href="Khan_Mohammed_Omer_CV.pdf" target="_blank" rel="noopener" data-magnetic><span>CV (PDF) ↓</span></a>
+        </div>
+      </div>
+      <footer class="footer mono">
+        <span>© <span id="year">2026</span> Mohammed Omer Khan</span>
+        <span>Hamburg · <span id="clock">--:--:--</span></span>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
