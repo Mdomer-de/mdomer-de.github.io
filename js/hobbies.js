@@ -127,7 +127,7 @@ function initChess(board, notation, reduced) {
 function initPitch(svg, reduced) {
   const NS = "http://www.w3.org/2000/svg";
   const team = [[38, 95], [92, 46], [104, 146], [176, 66], [224, 124]];
-  const opp = [[150, 118], [196, 92], [236, 58], [272, 95]];
+  const opp = [[128, 96], [150, 122], [196, 92], [236, 58], [272, 95]];
   const route = [0, 1, 3, 2, 4];
   const goal = [296, 95];
   const g = svg.querySelector("#pitch-players");
