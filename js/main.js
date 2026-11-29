@@ -152,6 +152,8 @@ if (!gsap || !ScrollTrigger || reduced) {
   staticSetup();
 } else {
   gsap.registerPlugin(ScrollTrigger);
+  // Phones resize the viewport when the address bar shows/hides; don't recalculate (and jump) for that
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
   /* ---------------- Smooth scroll ---------------- */
   let lenis = null;

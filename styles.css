@@ -54,7 +54,8 @@ body::after {
 }
 
 /* ============ Universe canvas ============ */
-#universe { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: block; }
+/* lvh = height with the phone's address bar hidden, so the canvas never changes size (or leaves a gap) as the bar slides */
+#universe { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; }
 .no-webgl #universe { display: none; }
 .no-webgl body, body.no-webgl {
   background:

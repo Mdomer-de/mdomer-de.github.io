@@ -32,10 +32,14 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
   const pr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
   renderer.setPixelRatio(pr);
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  // Size from the canvas's real on-screen box (not innerWidth/innerHeight): on phones the
+  // address bar makes innerHeight differ from the CSS height, which stretched the globe.
+  let W = canvas.clientWidth || window.innerWidth;
+  let H = canvas.clientHeight || window.innerHeight;
+  renderer.setSize(W, H, false);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
   camera.position.set(0, 0, 9);
 
   const root = new THREE.Group();
@@ -246,8 +250,8 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
       camDir.copy(camera.position).sub(worldPos).normalize();
       const facing = normal.dot(camDir);
       const v = worldPos.clone().project(camera);
-      const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
-      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      const sx = (v.x * 0.5 + 0.5) * W;
+      const sy = (-v.y * 0.5 + 0.5) * H;
       const vis = clamp((facing - 0.05) * 5, 0, 1) * globeAmt;
       el.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
       el.style.opacity = vis.toFixed(3);
@@ -328,11 +332,15 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
   requestAnimationFrame(frame);
 
   function onResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h || (w === W && h === H)) return;
+    W = w; H = h;
+    camera.aspect = W / H;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.setSize(W, H, false);
   }
-  window.addEventListener("resize", onResize);
+  if ("ResizeObserver" in window) new ResizeObserver(onResize).observe(canvas);
+  else window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) running = false;
     else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
