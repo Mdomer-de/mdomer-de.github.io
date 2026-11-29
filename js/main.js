@@ -297,9 +297,19 @@ if (!gsap || !ScrollTrigger || reduced) {
     });
   });
   mm.add("(max-width: 900px)", () => {
-    $$(".case").forEach((el) =>
-      gsap.from(el, { y: 60, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } })
-    );
+    // Phones: cards slide in once, then the counter follows the swipe position
+    gsap.from(".work-track .case", { x: 60, opacity: 0, duration: 0.9, ease: "power3.out", stagger: 0.08, scrollTrigger: { trigger: ".work-track", start: "top 85%" } });
+    const track = $(".work-track");
+    const cases = $$(".case:not(.case-cta)", track);
+    const current = $("#work-current");
+    const onSwipe = () => {
+      const left = track.getBoundingClientRect().left;
+      let idx = 0, best = Infinity;
+      cases.forEach((c, i) => { const d = Math.abs(c.getBoundingClientRect().left - left); if (d < best) { best = d; idx = i; } });
+      current.textContent = String(idx + 1).padStart(2, "0");
+    };
+    track.addEventListener("scroll", onSwipe, { passive: true });
+    return () => track.removeEventListener("scroll", onSwipe);
   });
 
   /* ---------------- Timeline line ---------------- */

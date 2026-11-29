@@ -304,7 +304,10 @@ main, .nav { position: relative; z-index: 2; }
 /* ============ Work (horizontal) ============ */
 .work { padding: clamp(100px, 12vw, 160px) 0 clamp(60px, 8vw, 120px); }
 .work-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--gutter); }
-.work-counter { color: var(--muted); font-size: .9rem; }
+.work-counter { color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: 12px; }
+.swipe-hint { display: none; align-items: center; gap: 6px; color: var(--saffron); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+.swipe-hint i { font-style: normal; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateX(5px); } }
 .work-counter span { color: var(--text); }
 .work-track { display: flex; gap: 24px; padding: 0 var(--gutter); width: max-content; }
 .case {
@@ -516,22 +519,45 @@ main, .nav { position: relative; z-index: 2; }
   .chess-stage, .pitch-stage { height: 320px; }
   .about-side { position: static; max-width: 420px; }
   .portrait-card { max-width: 260px; }
-  .work-track { flex-direction: column; width: auto; }
-  .case { width: 100%; min-height: 0; }
+  /* Phones: work cards become a horizontal swipe carousel */
+  .work-head { flex-direction: column; align-items: flex-start; }
+  .work-counter { white-space: nowrap; margin: -22px 0 18px; }
+  .work-track {
+    flex-direction: row; width: auto; gap: 14px; margin-top: 4px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--gutter); padding-bottom: 14px; scrollbar-width: none;
+  }
+  .work-track::-webkit-scrollbar { display: none; }
+  .case { width: 84%; min-height: 0; scroll-snap-align: start; padding: 26px 24px; }
+  .case-no { font-size: 3.4rem; }
+  .case h3 { font-size: 1.35rem; }
+  .case-cta { width: 60%; }
+  .work-track::after { content: ""; flex: 0 0 1px; }
+  .swipe-hint { display: flex; }
+  /* Phones: two strongest bullets per role (the work cards tell the full stories) */
+  .role li:nth-child(n+3) { display: none; }
+  .role { padding-bottom: 48px; }
   .role { grid-template-columns: 1fr; gap: 6px; }
   #constellation { height: 820px; }
   .skill-detail { padding: 18px 20px; }
 }
 @media (max-width: 560px) {
-  .stats { grid-template-columns: 1fr; }
+  /* Phones: stats as a compact 2x2 grid */
+  .stats { grid-template-columns: 1fr 1fr; border-radius: 20px; }
+  .stat { padding: 18px 14px 18px; gap: 6px; }
+  .viz { height: 58px; }
+  .donut { width: 56px; height: 56px; }
+  .medal { width: 52px; height: 52px; }
+  .stat-num { font-size: 2.1rem; }
+  .stat-label { font-size: .76rem; line-height: 1.4; }
   .cred.has-logo { padding-left: 76px; }
   .cred-logo { left: 16px; width: 44px; height: 44px; }
   .creds > div:last-child .cred-grid { grid-template-columns: 1fr; }
   .nav nav { gap: 10px; font-size: .85rem; }
   .nav nav a.nav-cta { padding: 8px 15px; font-size: .84rem; }
   .btn { padding: 14px 22px; }
-  .dots { grid-template-columns: repeat(8, 12px); gap: 7px; }
-  .dots i { width: 12px; height: 12px; }
+  .dots { grid-template-columns: repeat(8, 9px); gap: 5px; }
+  .dots i { width: 9px; height: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
