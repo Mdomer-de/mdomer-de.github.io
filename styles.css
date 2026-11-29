@@ -334,6 +334,27 @@ main, .nav { position: relative; z-index: 2; }
 .case-cta h3 { font-size: 2.4rem; }
 .case-cta::before { display: none; }
 
+/* Laptop/desktop: the pinned work section always fits inside the window, so cards never get cut off */
+@media (min-width: 901px) {
+  .work {
+    height: 100vh; height: 100svh; min-height: 520px;
+    padding: 84px 0 28px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .work .section-head { margin-bottom: clamp(16px, 3.5vh, 44px); }
+  .work .section-title { font-size: clamp(2.4rem, min(6vw, 10vh), 5.6rem); }
+  .work-track { flex: 0 1 auto; }
+  .case { height: clamp(300px, calc(100svh - 270px), 460px); min-height: 0; }
+  .case-no { font-size: clamp(2.4rem, 8vh, 4.6rem); }
+}
+@media (min-width: 901px) and (max-height: 780px) {
+  .case { padding: 24px 26px; gap: 10px; }
+  .case h3 { font-size: 1.35rem; }
+  .case p { font-size: .88rem; line-height: 1.5; }
+  .case .case-metric { padding-top: 10px; }
+  .case-metric b { font-size: 1.25rem; }
+  .case-cta h3 { font-size: 1.9rem; }
+}
+
 /* ============ Experience ============ */
 .timeline { position: relative; padding-left: clamp(28px, 4vw, 48px); }
 .tl-line { position: absolute; left: 0; top: 6px; bottom: 0; width: 1px; background: var(--line); }
