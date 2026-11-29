@@ -121,6 +121,31 @@ main, .nav { position: relative; z-index: 2; }
 .nav nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--saffron); transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
 .nav nav a:hover { color: var(--text); }
 .nav nav a:hover::after { transform: scaleX(1); transform-origin: left; }
+.nav nav { align-items: center; }
+
+/* Header call-to-action buttons */
+.nav nav a.nav-cta {
+  display: inline-block; padding: 9px 18px; border-radius: 999px;
+  font: 600 .88rem var(--display); letter-spacing: .01em;
+  transition: background .3s, color .3s, box-shadow .3s, border-color .3s;
+}
+.nav nav a.nav-cta::after { display: none; }
+.nav nav a.nav-cta-outline {
+  color: var(--saffron); border: 1.5px solid rgba(255,159,67,.7); background: rgba(255,159,67,.08);
+}
+.nav nav a.nav-cta-outline:hover { background: rgba(255,159,67,.18); border-color: var(--saffron); color: #ffd2a6; }
+.nav nav a.nav-cta-solid {
+  color: #1a0d02; border: 1.5px solid transparent;
+  background: linear-gradient(135deg, #ffb86b 0%, #ff9f43 45%, #ff7a1a 100%);
+  box-shadow: 0 0 0 0 rgba(255,159,67,.55), 0 8px 24px -8px rgba(255,122,26,.75);
+  animation: ctaPulse 2.6s ease-out infinite;
+}
+.nav nav a.nav-cta-solid:hover { color: #1a0d02; box-shadow: 0 0 0 6px rgba(255,159,67,.18), 0 10px 30px -8px rgba(255,122,26,.9); }
+@keyframes ctaPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255,159,67,.55), 0 8px 24px -8px rgba(255,122,26,.75); }
+  70% { box-shadow: 0 0 0 12px rgba(255,159,67,0), 0 8px 24px -8px rgba(255,122,26,.75); }
+  100% { box-shadow: 0 0 0 0 rgba(255,159,67,0), 0 8px 24px -8px rgba(255,122,26,.75); }
+}
 .nav-cv { font: 500 .85rem var(--mono); padding: 9px 16px; border: 1px solid var(--line-2); border-radius: 999px; display: inline-block; transition: border-color .3s, background .3s; }
 .nav-cv:hover { border-color: var(--saffron); background: rgba(255,159,67,.08); }
 
@@ -502,7 +527,8 @@ main, .nav { position: relative; z-index: 2; }
   .cred.has-logo { padding-left: 76px; }
   .cred-logo { left: 16px; width: 44px; height: 44px; }
   .creds > div:last-child .cred-grid { grid-template-columns: 1fr; }
-  .nav nav { gap: 14px; font-size: .85rem; }
+  .nav nav { gap: 10px; font-size: .85rem; }
+  .nav nav a.nav-cta { padding: 8px 15px; font-size: .84rem; }
   .btn { padding: 14px 22px; }
   .dots { grid-template-columns: repeat(8, 12px); gap: 7px; }
   .dots i { width: 12px; height: 12px; }
