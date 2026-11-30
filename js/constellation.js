@@ -44,7 +44,11 @@ const DETAIL = {
   "India ⇄ Germany": "Both roles bridge India and Germany: coffee trade and university admissions.",
 };
 
+const HINT = window.matchMedia("(pointer: fine)").matches ? "Hover a node" : "Tap a node";
+
 export function createConstellation(canvas, detailEl, { reduced = false } = {}) {
+  const hintEl = detailEl?.querySelector(".sd-group");
+  if (hintEl) hintEl.textContent = HINT;
   const ctx = canvas.getContext("2d");
   const nodes = [];
   const byName = {};
@@ -94,7 +98,7 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
     if (!detailEl) return;
     const g = detailEl.querySelector(".sd-group"), nm = detailEl.querySelector(".sd-name"), tx = detailEl.querySelector(".sd-text");
     if (!n) {
-      g.textContent = "Hover a node";
+      g.textContent = HINT;
       nm.textContent = "Every skill, and where it was used";
       tx.textContent = "Lines show how my skills connect across finance, tools and commercial work.";
     } else if (n.hub) {
@@ -193,7 +197,17 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
     pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
     redraw();
   });
-  canvas.addEventListener("pointerleave", () => { pointer.x = pointer.y = -9999; redraw(); });
+  // Touch: a tap selects a node (and it stays selected until the next tap)
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    const r = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
+    redraw();
+  });
+  canvas.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    pointer.x = pointer.y = -9999; redraw();
+  });
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;

@@ -190,7 +190,24 @@ if (!gsap || !ScrollTrigger || reduced) {
   });
 
   /* ---------------- Hero setup (hidden until preloader finishes) ---------------- */
-  const heroChars = $$("[data-split]").flatMap(splitChars);
+  const heroChars = $$("[data-split]").flatMap((el) => { const c = splitChars(el); el.classList.add("is-split"); return c; });
+  // Give every letter of the gradient line a slice of ONE shared gradient, so the colour flows across the name
+  const gradLine = $(".hero-name .grad");
+  const fitGradient = () => {
+    if (!gradLine) return;
+    const chars = $$(".char", gradLine);
+    if (!chars.length) return;
+    const x0 = chars[0].offsetLeft;
+    const last = chars[chars.length - 1];
+    const w = last.offsetLeft + last.offsetWidth - x0; // width of the text itself, not the whole line
+    chars.forEach((c) => {
+      c.style.backgroundSize = `${w}px 100%`;
+      c.style.backgroundPosition = `${x0 - c.offsetLeft}px 0`;
+    });
+  };
+  fitGradient();
+  addEventListener("resize", fitGradient);
+  document.fonts?.ready.then(fitGradient);
   gsap.set(heroChars, { yPercent: 115, rotate: 8 });
   gsap.set("[data-hero]", { y: 30, opacity: 0 });
 
@@ -198,7 +215,8 @@ if (!gsap || !ScrollTrigger || reduced) {
     const tl = gsap.timeline();
     tl.to(heroChars, { yPercent: 0, rotate: 0, duration: 1.3, ease: "expo.out", stagger: 0.035 })
       .to("[data-hero]", { y: 0, opacity: 1, duration: 1, ease: "power3.out", stagger: 0.1 }, "-=0.9")
-      .add(() => { lenis?.start(); startScramble($("#scramble"), ["markets", "risk", "tastings", "pipelines", "data", "markets"]); });
+      // leave the letters with no transform once they've landed (avoids Safari repaint glitches with gradient text)
+      .add(() => { gsap.set(heroChars, { clearProps: "transform" }); lenis?.start(); startScramble($("#scramble"), ["markets", "risk", "tastings", "pipelines", "data", "markets"]); });
     return tl;
   }
 
