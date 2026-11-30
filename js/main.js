@@ -75,6 +75,7 @@ function initWorkCarousel() {
 
   const update = () => {
     const max = maxScroll(), x = track.scrollLeft;
+    track.closest(".work")?.classList.toggle("no-scroll", max <= 4);
     const ratio = Math.min(1, track.clientWidth / track.scrollWidth);
     thumb.style.width = `${ratio * 100}%`;
     thumb.style.transform = `translateX(${max > 0 ? (x / max) * (1 / ratio - 1) * 100 : 0}%)`;

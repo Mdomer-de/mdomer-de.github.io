@@ -23,25 +23,26 @@ const LINKS = [
 ];
 
 const DETAIL = {
-  "Econometrics": "B.Sc. coursework in econometrics, regression and time series analysis.",
-  "Statistical modelling": "B.Sc. Economics & Statistics: statistical inference and probability theory.",
-  "Valuation & risk": "Yale Financial Markets (2026): valuation, risk management, debt & equity markets.",
-  "Credit & counterparty": "Goldman Sachs Risk Job Simulation (2026): credit risk and counterparty analysis.",
-  "Benchmarking": "Benchmarked 8 inbound sample sets against 12 logged tastings at Ginimao Estate.",
-  "Document review": "Reviewed transcripts and statements of purpose for all 35 applicants at Germandians.",
-  "Excel": "Built the sole buyer-feedback record (Ginimao) and the applicant tracker (Germandians).",
-  "PowerPoint": "Variety-comparison decks built for each owner-level meeting at Ginimao.",
-  "Python": "Google Data Analytics certificate (2026).",
-  "SQL": "Google Data Analytics certificate (2026).",
-  "R": "B.Sc. R Programming and the Google Data Analytics certificate.",
-  "Tableau": "Google Data Analytics certificate (2026).",
+  // Short pointers to the section that holds the full story (no results repeated here)
+  "Econometrics": "Coursework · see Education",
+  "Statistical modelling": "Coursework · see Education",
+  "Valuation & risk": "Certification · see Certifications",
+  "Credit & counterparty": "Certification · see Certifications",
+  "Benchmarking": "Ginimao Estate · see Selected work",
+  "Document review": "Germandians · see Selected work",
+  "Excel": "Ginimao Estate and Germandians · see Selected work",
+  "PowerPoint": "Ginimao Estate · see Selected work",
+  "Python": "Certification · see Certifications",
+  "SQL": "Certification · see Certifications",
+  "R": "Coursework and certification · see Education",
+  "Tableau": "Certification · see Certifications",
   "Word": "Used daily in both roles.",
   "Outlook": "Used daily in both roles.",
-  "Client advisory": "One-on-one advisory calls: 12 of 35 applicants enrolled (33%).",
-  "B2B presentation": "Pitched face-to-face to 16 Hamburg speciality cafés and roasteries.",
-  "Lead qualification": "Qualified applicants and café buyers across both roles.",
-  "Stakeholder mgmt": "Presented to owner-level decision-makers at Ginimao Estate.",
-  "India ⇄ Germany": "Both roles bridge India and Germany: coffee trade and university admissions.",
+  "Client advisory": "Germandians · see Selected work",
+  "B2B presentation": "Ginimao Estate · see Selected work",
+  "Lead qualification": "Ginimao Estate and Germandians · see Selected work",
+  "Stakeholder mgmt": "Ginimao Estate · see Selected work",
+  "India ⇄ Germany": "Both roles bridge India and Germany · see Experience",
 };
 
 const HINT = window.matchMedia("(pointer: fine)").matches ? "Hover a node" : "Tap a node";
