@@ -53,6 +53,126 @@ function stageProgress() {
 createConstellation($("#constellation"), $("#skill-detail"), { reduced });
 initHobbies({ reduced });
 
+/* ---------------- Work carousel: mouse drag, arrows, progress bar, trackpad, touch ---------------- */
+function initWorkCarousel() {
+  const track = $(".work-track");
+  if (!track) return;
+  const cards = $$(".case", track);
+  const stories = cards.filter((c) => !c.classList.contains("case-cta"));
+  const current = $("#work-current");
+  const prev = $(".work-prev"), next = $(".work-next");
+  const bar = $(".work-bar"), thumb = $(".work-thumb");
+  const behavior = reduced ? "auto" : "smooth";
+  const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+  const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+  const padL = () => parseFloat(getComputedStyle(track).paddingLeft) || 0;
+  const cardX = (c) => c.offsetLeft - padL(); // scroll position that lines card c up with the left gutter
+  const nearestTo = (x) => {
+    let idx = 0, best = Infinity;
+    cards.forEach((c, i) => { const d = Math.abs(cardX(c) - x); if (d < best) { best = d; idx = i; } });
+    return idx;
+  };
+
+  const update = () => {
+    const max = maxScroll(), x = track.scrollLeft;
+    const ratio = Math.min(1, track.clientWidth / track.scrollWidth);
+    thumb.style.width = `${ratio * 100}%`;
+    thumb.style.transform = `translateX(${max > 0 ? (x / max) * (1 / ratio - 1) * 100 : 0}%)`;
+    const i = x >= max - 4 ? stories.length - 1 : Math.min(nearestTo(x), stories.length - 1);
+    current.textContent = String(i + 1).padStart(2, "0");
+    prev.disabled = x <= 4;
+    next.disabled = x >= max - 4;
+  };
+  track.addEventListener("scroll", update, { passive: true });
+  addEventListener("resize", update);
+  document.fonts?.ready.then(update);
+  update();
+
+  // Glide to the card nearest x, then turn snapping back on
+  let snapTimer = 0;
+  const settle = (x) => {
+    const target = clampN(cardX(cards[nearestTo(x)]), 0, maxScroll());
+    track.scrollTo({ left: target, behavior });
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => track.classList.remove("dragging"), reduced ? 0 : 650);
+  };
+
+  const step = (dir) => {
+    const x = track.scrollLeft;
+    let i = nearestTo(x) + dir;
+    if (dir > 0 && x >= maxScroll() - 4) return;
+    i = clampN(i, 0, cards.length - 1);
+    track.scrollTo({ left: clampN(cardX(cards[i]), 0, maxScroll()), behavior });
+  };
+  prev.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
+
+  // Mouse drag (touch and pens already scroll natively)
+  let down = false, moved = false, startX = 0, startLeft = 0, lastX = 0, lastT = 0, vel = 0, justDragged = false;
+  track.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    down = true; moved = false; vel = 0;
+    startX = lastX = e.clientX; startLeft = track.scrollLeft; lastT = performance.now();
+  });
+  addEventListener("pointermove", (e) => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) > 5) {
+      moved = true;
+      clearTimeout(snapTimer);
+      track.classList.add("dragging");
+      $(".cursor-ring")?.classList.add("grabbing");
+    }
+    if (!moved) return;
+    e.preventDefault();
+    track.scrollLeft = startLeft - dx;
+    const now = performance.now();
+    vel = 0.8 * vel + 0.2 * ((e.clientX - lastX) / Math.max(1, now - lastT));
+    lastX = e.clientX; lastT = now;
+  });
+  const endDrag = () => {
+    if (!down) return;
+    down = false;
+    $(".cursor-ring")?.classList.remove("grabbing");
+    if (!moved) return;
+    justDragged = true;
+    setTimeout(() => (justDragged = false), 0);
+    settle(track.scrollLeft - vel * 220); // a flick carries on a little before it settles
+  };
+  addEventListener("pointerup", endDrag);
+  addEventListener("pointercancel", endDrag);
+  track.addEventListener("click", (e) => { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+  track.addEventListener("dragstart", (e) => e.preventDefault());
+
+  // Trackpad sideways swipes / Shift+wheel scroll the carousel natively (keep the page's smooth-scroll out of it)
+  track.addEventListener("wheel", (e) => {
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.stopPropagation();
+  }, { passive: true });
+
+  // Progress bar: click to jump, drag the bar to scrub
+  let barDrag = false, grab = 0;
+  const barTo = (clientX) => {
+    const r = bar.getBoundingClientRect();
+    const tw = thumb.getBoundingClientRect().width;
+    const p = clampN((clientX - r.left - grab) / Math.max(1, r.width - tw), 0, 1);
+    track.scrollLeft = p * maxScroll();
+  };
+  bar.addEventListener("pointerdown", (e) => {
+    const t = thumb.getBoundingClientRect();
+    grab = e.clientX >= t.left && e.clientX <= t.right ? e.clientX - t.left : t.width / 2;
+    barDrag = true;
+    clearTimeout(snapTimer);
+    track.classList.add("dragging");
+    bar.setPointerCapture(e.pointerId);
+    barTo(e.clientX);
+  });
+  bar.addEventListener("pointermove", (e) => { if (barDrag) barTo(e.clientX); });
+  const endBar = () => { if (!barDrag) return; barDrag = false; settle(track.scrollLeft); };
+  bar.addEventListener("pointerup", endBar);
+  bar.addEventListener("pointercancel", endBar);
+}
+initWorkCarousel();
+
 /* ---------------- Clock & year ---------------- */
 const clockFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const tick = () => ($("#clock").textContent = clockFmt.format(new Date()));
@@ -294,41 +414,12 @@ if (!gsap || !ScrollTrigger || reduced) {
   gsap.from(".medal", { rotateY: 720, scale: 0.4, duration: 2.2, ease: "power3.out", scrollTrigger: { trigger: ".medal", start: "top 92%", once: true } });
   gsap.from(".meter i", { scaleX: 0, duration: 1.4, ease: "power3.out", stagger: 0.1, scrollTrigger: { trigger: ".meters", start: "top 85%", once: true } });
 
-  /* ---------------- Work: horizontal scroll on desktop ---------------- */
-  const mm = gsap.matchMedia();
-  mm.add("(min-width: 901px)", () => {
-    const track = $(".work-track");
-    const cases = $$(".case:not(.case-cta)", track);
-    const current = $("#work-current");
-    const dist = () => track.scrollWidth - window.innerWidth;
-    gsap.to(track, {
-      x: () => -dist(),
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".work", pin: true, scrub: 1, start: "top top",
-        end: () => "+=" + dist(), invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const i = Math.min(cases.length, Math.floor(self.progress * cases.length) + 1);
-          current.textContent = String(i).padStart(2, "0");
-        },
-      },
-    });
+  /* ---------------- Work: cards slide in once (the carousel itself is set up above) ---------------- */
+  gsap.from(".work-track .case", {
+    x: 80, opacity: 0, duration: 1, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity",
+    scrollTrigger: { trigger: ".work-track", start: "top 85%" },
   });
-  mm.add("(max-width: 900px)", () => {
-    // Phones: cards slide in once, then the counter follows the swipe position
-    gsap.from(".work-track .case", { x: 60, opacity: 0, duration: 0.9, ease: "power3.out", stagger: 0.08, scrollTrigger: { trigger: ".work-track", start: "top 85%" } });
-    const track = $(".work-track");
-    const cases = $$(".case:not(.case-cta)", track);
-    const current = $("#work-current");
-    const onSwipe = () => {
-      const left = track.getBoundingClientRect().left;
-      let idx = 0, best = Infinity;
-      cases.forEach((c, i) => { const d = Math.abs(c.getBoundingClientRect().left - left); if (d < best) { best = d; idx = i; } });
-      current.textContent = String(idx + 1).padStart(2, "0");
-    };
-    track.addEventListener("scroll", onSwipe, { passive: true });
-    return () => track.removeEventListener("scroll", onSwipe);
-  });
+  gsap.from(".work-bar", { scaleX: 0, transformOrigin: "left", duration: 1.4, ease: "expo.out", scrollTrigger: { trigger: ".work-bar", start: "top 95%" } });
 
   /* ---------------- Timeline line ---------------- */
   gsap.from(".tl-line i", {
@@ -364,7 +455,9 @@ if (!gsap || !ScrollTrigger || reduced) {
       universe?.setPointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     });
     document.addEventListener("pointerover", (e) => {
-      ring.classList.toggle("hover", !!e.target.closest("a, button, .case, .cred, #constellation"));
+      const overTrack = !!e.target.closest(".work-track");
+      ring.classList.toggle("drag", overTrack);
+      ring.classList.toggle("hover", !!e.target.closest("a, button, .case, .cred, #constellation, .work-track"));
     });
 
     $$("[data-magnetic]").forEach((el) => {

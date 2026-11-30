@@ -212,9 +212,16 @@
           <span class="section-index mono">(03)</span>
           <h2 class="section-title" data-split-title>Selected work</h2>
         </div>
-        <p class="work-counter mono"><span class="swipe-hint">Swipe <i>→</i></span><span><span id="work-current">01</span> / 06</span></p>
+        <div class="work-controls">
+          <p class="work-counter mono">
+            <span class="swipe-hint"><span class="hint-touch">Swipe</span><span class="hint-mouse">Drag</span> <i>↔</i></span>
+            <span class="work-count"><b id="work-current">01</b> / 06</span>
+          </p>
+          <button class="work-arrow work-prev" type="button" aria-label="Previous project" disabled>←</button>
+          <button class="work-arrow work-next" type="button" aria-label="Next project">→</button>
+        </div>
       </div>
-      <div class="work-track">
+      <div class="work-track" tabindex="0" aria-label="Selected work: drag, swipe or use the arrow buttons to browse">
         <article class="case tilt">
           <span class="case-no mono">01</span>
           <p class="case-tag mono">Ginimao Estate · Market development</p>
@@ -262,6 +269,7 @@
           <h3>Download my CV <span aria-hidden="true">↗</span></h3>
         </a>
       </div>
+      <div class="work-bar" aria-hidden="true"><i class="work-thumb"></i></div>
     </section>
 
     <!-- EXPERIENCE -->
