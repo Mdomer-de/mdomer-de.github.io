@@ -66,9 +66,9 @@ const CHARTS = [
   { type: "drawdown", label: "drawdown" },
 ];
 
-// how strongly the layer shows in each part of the page: hero, About, Work, Contact
-const DIM = [1, 0.5, 0.3, 0.1];
-const STAR_DIM = [1, 0.75, 0.6, 0.35];
+// how strongly the layer shows in each part of the page: hero (kept clear), About, Work, Contact
+const DIM = [0, 0.55, 0.32, 0.1];
+const STAR_DIM = [0, 0.7, 0.55, 0.35];
 
 export function createDataField(canvas, { reduced = false } = {}) {
   const ctx = canvas.getContext("2d");
@@ -91,22 +91,38 @@ export function createDataField(canvas, { reduced = false } = {}) {
     canvas.height = Math.round(H * pr);
     ctx.setTransform(pr, 0, 0, pr, 0, 0);
     // keep everything in proportion when the window changes size
-    stars.forEach((s) => { s.x *= sx; s.y *= sy; });
-    formulas.forEach((f) => { f.x *= sx; f.y *= sy; });
-    charts.forEach((c) => { c.x = clamp(c.x * sx, 8, Math.max(8, W - c.w - 8)); c.y = clamp(c.y * sy, 8, Math.max(8, H - c.h - 8)); });
+    [...stars, ...formulas, ...charts].forEach((o) => { o.x *= sx; o.y0 *= sy; });
+    charts.forEach((c) => { c.x = clamp(c.x, 8, Math.max(8, W - c.w - 8)); });
     return true;
   }
   const stars = [], formulas = [], charts = [];
   resize();
 
-  // ---------- stars (still constellation, only twinkling) ----------
+  // ---------- scrolling with the page ----------
+  // Every item sits on its own depth layer: it moves up as the page scrolls down, at
+  // f × the scroll speed (nearer = faster). Off the top, it comes back in below with new content.
+  let scroll = window.scrollY;
+  const par = (lo, hi) => (reduced ? 0 : rand(lo, hi));
+  function position(o, mh) {
+    const M = mh + 40, span = H + 2 * M;
+    const v = o.y0 - scroll * o.f;
+    const cyc = Math.floor((v + M) / span);
+    o.y = v - cyc * span;
+    const wrapped = o.cyc !== undefined && cyc !== o.cyc;
+    o.cyc = cyc;
+    return wrapped;
+  }
+
+  // ---------- stars (constellation) ----------
   for (let i = 0; i < counts.stars; i++) {
     const depth = rand(0.25, 1);
-    stars.push({
-      x: rand(0, W), y: rand(0, H), depth, r: 0.45 + depth * 1.05,
+    const s = {
+      x: rand(0, W), y0: rand(0, H), f: par(0.12, 0.4), depth, r: 0.45 + depth * 1.05,
       phase: rand(0, TAU), tw: rand(0.6, 1.8),
       c: Math.random() < 0.16 ? SAFFRON : Math.random() < 0.5 ? CYAN : WHITE,
-    });
+    };
+    s.y0 += scroll * s.f;
+    stars.push(s);
   }
 
   // ---------- placement: keep charts and formulas from stacking on each other ----------
@@ -124,20 +140,41 @@ export function createDataField(canvas, { reduced = false } = {}) {
     return best;
   }
 
-  // ---------- formulas ----------
+  // ---------- formulas: written out, held, erased, and the next one written, continuously ----------
   function renderFormula(f) { f.text = f.src.replace(/\{(\w)\}/g, (_, k) => LIVE[k]()); }
+  function nextFormula(f, now, delay = 0) {
+    f.src = pick(FORMULAS);
+    renderFormula(f);
+    f.w = f.text.length * f.size * 0.6;
+    f.x = clamp(f.x, 10, Math.max(10, W - f.w - 10));
+    f.phase = "type"; f.t0 = now + delay;
+  }
   function makeFormula(now, initial) {
     const depth = rand(0.35, 1);
     const size = Math.round(10 + depth * 4);
-    const f = { src: pick(FORMULAS), depth, size, w: 0, x: 0, y: 0, next: 0,
+    const f = { depth, size, w: 0, x: rand(10, W * 0.8), y0: 0, f: par(0.45, 0.8), next: 0,
       c: Math.random() < 0.3 ? SAFFRON : Math.random() < 0.5 ? CYAN : WHITE,
-      a: 0.14 + depth * 0.18,
-      born: now - (initial ? rand(0, 6) : 0), life: rand(14, 26) };
-    renderFormula(f);
-    f.w = f.text.length * size * 0.6;
+      a: 0.16 + depth * 0.2 };
+    nextFormula(f, now, initial ? rand(0, 3) : 0);
     const p = place(f.w, size);
-    f.x = p.x; f.y = p.y + size;
+    f.x = p.x; f.y = p.y + size; f.y0 = f.y + scroll * f.f;
     return f;
+  }
+  function shownChars(f, t) {
+    if (reduced) return f.text.length;
+    const n = f.text.length;
+    if (f.phase === "type") {
+      const k = Math.floor(clamp((t - f.t0) * 18, 0, n));
+      if (k >= n) { f.phase = "hold"; f.t0 = t + rand(2.5, 5); }
+      return k;
+    }
+    if (f.phase === "hold") {
+      if (t > f.t0) { f.phase = "erase"; f.t0 = t; }
+      return n;
+    }
+    const k = Math.ceil(n - (t - f.t0) * 34);
+    if (k <= 0) { nextFormula(f, t, 0.35); return 0; }
+    return k;
   }
 
   // ---------- charts ----------
@@ -174,14 +211,21 @@ export function createDataField(canvas, { reduced = false } = {}) {
       default: return {};
     }
   }
-  function makeChart(now, initial) {
+  function makeChart(now, initial, keep) {
     const kind = pick(CHARTS);
     const depth = rand(0.45, 1);
     const w = Math.round((mobile ? 110 : 150) + depth * (mobile ? 40 : 80));
     const h = Math.round(w * rand(0.42, 0.55));
-    const p = place(w, h);
+    const f = keep ? keep.f : par(0.6, 0.9);
+    let x, y0;
+    if (keep) { // came back in from below while scrolling: same lane, new chart
+      x = rand(10, Math.max(12, W - w - 10)); y0 = keep.y0;
+    } else {
+      const p = place(w, h);
+      x = p.x; y0 = p.y + scroll * f;
+    }
     const c = {
-      ...kind, ...chartData(kind.type), w, h, x: p.x, y: p.y, depth,
+      ...kind, ...chartData(kind.type), w, h, x, y0, y: y0 - scroll * f, f, depth, cyc: keep ? keep.cyc : undefined,
       born: now - (initial ? rand(0, 8) : 0), life: rand(16, 30),
       c: Math.random() < 0.4 ? SAFFRON : BLUE,
       a: 0.2 + depth * 0.15, tick: 0, sub: 0,
@@ -371,20 +415,26 @@ export function createDataField(canvas, { reduced = false } = {}) {
   function drawFormulas(t, dim) {
     ctx.textBaseline = "alphabetic";
     for (const f of formulas) {
-      const a = f.a * dim * lifeFade(f, t);
-      if (a < 0.01) continue;
-      const shown = Math.floor(clamp((t - f.born) * 22, 0, f.text.length)); // types itself out
+      const shown = shownChars(f, t);
+      const a = f.a * dim;
+      if (a < 0.01 || f.y < -20 || f.y > H + 20) continue;
       ctx.font = `400 ${f.size}px ${MONO}`;
       ctx.fillStyle = rgba(f.c, a);
-      ctx.fillText(f.text.slice(0, shown), f.x, f.y);
+      const s = f.text.slice(0, shown);
+      ctx.fillText(s, f.x, f.y);
+      if (!reduced && f.phase !== "hold" && Math.sin(t * 12) > -0.3) { // the pen: a blinking cursor while writing
+        const cx = f.x + ctx.measureText(s).width + 1;
+        ctx.fillStyle = rgba(f.c, a * 1.6);
+        ctx.fillRect(cx, f.y - f.size * 0.8, 1.4, f.size * 0.95);
+      }
     }
   }
 
   // ---------- loop ----------
   let mx = 0, my = 0, tmx = 0, tmy = 0;
   let targetP = 0, p = 0;
-  let last = performance.now();
   let running = !reduced;
+  let cleared = false;
   const stageVal = (arr, v) => {
     const i = Math.min(Math.floor(v), arr.length - 2);
     return lerp(arr[i], arr[i + 1], clamp(v - i, 0, 1));
@@ -394,35 +444,54 @@ export function createDataField(canvas, { reduced = false } = {}) {
   for (let i = 0; i < counts.charts; i++) charts.push(makeChart(now0, true));
   for (let i = 0; i < counts.formulas; i++) formulas.push(makeFormula(now0, true));
 
+  function layout(t) {
+    scroll = window.scrollY;
+    for (const s of stars) if (position(s, 10)) s.x = rand(0, W);
+    for (const f of formulas) {
+      if (position(f, f.size)) { f.x = rand(10, W * 0.8); nextFormula(f, t, 0); }
+    }
+    for (let i = 0; i < charts.length; i++) {
+      if (position(charts[i], charts[i].h)) { // scrolled off: a new chart comes in on the other side
+        const old = charts[i];
+        charts[i] = makeChart(t, false, old);
+        charts[i].born = t - 1; // already drawing in
+        position(charts[i], charts[i].h);
+      }
+    }
+  }
+
   function step(t) {
     p += (targetP - p) * 0.08;
     mx += (tmx - mx) * 0.04; my += (tmy - my) * 0.04;
+    layout(t);
     for (let i = 0; i < charts.length; i++) {
       const c = charts[i];
-      if (t > c.born + c.life) { charts.splice(i, 1); charts.push(makeChart(t, false)); i--; continue; }
+      if (t > c.born + c.life) { charts[i] = makeChart(t, false); position(charts[i], charts[i].h); continue; }
       tickChart(c, t);
     }
-    for (let i = 0; i < formulas.length; i++) {
-      const f = formulas[i];
-      if (t > f.born + f.life) { formulas.splice(i, 1); formulas.push(makeFormula(t, false)); i--; continue; }
+    for (const f of formulas) {
       if (t > f.next && f.src.includes("{")) { renderFormula(f); f.next = t + 0.35 + Math.random() * 0.5; }
     }
   }
 
   function draw(t) {
     const dim = stageVal(DIM, p), sdim = stageVal(STAR_DIM, p);
+    if (dim < 0.004 && sdim < 0.004) { // first screen: keep it clear
+      if (!cleared) { ctx.clearRect(0, 0, W, H); cleared = true; }
+      return;
+    }
+    cleared = false;
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.translate(mx * -10, my * -7);
     drawStars(t, sdim);
     drawFormulas(t, dim);
-    for (const c of charts) drawChart(c, t, dim);
+    for (const c of charts) if (c.y > -c.h - 20 && c.y < H + 20) drawChart(c, t, dim);
     ctx.restore();
   }
 
   function frame(now) {
     if (!running) return;
-    last = now;
     const t = now / 1000;
     step(t);
     draw(t);
@@ -433,8 +502,8 @@ export function createDataField(canvas, { reduced = false } = {}) {
     // reduced motion: one fully drawn picture, nothing moves
     const t = performance.now() / 1000;
     charts.forEach((c) => { c.born = t - 5; c.life = 1e9; });
-    formulas.forEach((f) => { f.born = t - 5; f.life = 1e9; });
     p = targetP;
+    layout(t);
     draw(t);
   }
   if (reduced) still(); else requestAnimationFrame(frame);
@@ -445,7 +514,7 @@ export function createDataField(canvas, { reduced = false } = {}) {
   document.addEventListener("visibilitychange", () => {
     if (reduced) return;
     if (document.hidden) running = false;
-    else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!running) { running = true; requestAnimationFrame(frame); }
   });
   window.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;

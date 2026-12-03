@@ -99,12 +99,18 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     sBaseX[i] = x;
     scatter.set([x, y, z], i * 3);
   }
+  // the trend line rises over time but with ups and downs; the waves travel along with the dots
+  const trend = (x, drift, t) => SLOPE * x + 0.42 * Math.sin(1.3 * (x - drift)) + 0.16 * Math.sin(2.9 * (x - drift) + 1) + 0.12 * Math.sin(t * 0.6);
   function flowScatter(t) {
     const drift = t * 0.22;
+    for (let i = 0; i < nA; i++) { // the saffron line itself
+      const x = scatter[i * 3];
+      scatter[i * 3 + 1] = clamp(trend(x, drift, t), -2.2, 2.45);
+    }
     for (let i = nA + nX; i < N; i++) {
       const x = ((((sBaseX[i] + 3.2 + drift) % 6.4) + 6.4) % 6.4) - 3.2;
       scatter[i * 3] = x;
-      scatter[i * 3 + 1] = clamp(SLOPE * x + sResid[i] + Math.sin(t * 0.8 + i) * 0.04, -2.1, 2.2);
+      scatter[i * 3 + 1] = clamp(trend(x, drift, t) + sResid[i] * 0.8, -2.1, 2.3);
     }
   }
 
