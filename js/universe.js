@@ -548,7 +548,11 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
       const v = worldPos.clone().project(camera);
       const sx = (v.x * 0.5 + 0.5) * W;
       const sy = (-v.y * 0.5 + 0.5) * H;
-      const vis = clamp((facing - 0.05) * 5, 0, 1) * globeAmt;
+      // fade out before the label reaches a screen edge, so it never shows up half cut off
+      if (!el._w) el._w = el.offsetWidth;
+      const room = Math.min(sx - 8, W - (sx + (el._w || 120)) - 8, sy - 8, H - sy - 24);
+      const edge = clamp(room / 36, 0, 1);
+      const vis = clamp((facing - 0.05) * 5, 0, 1) * globeAmt * edge;
       el.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
       el.style.opacity = vis.toFixed(3);
     }

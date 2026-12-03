@@ -188,12 +188,15 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
       } else {
         ctx.font = `${isH ? 600 : 500} ${narrow ? 11 : 12.5}px "Inter", sans-serif`;
         ctx.fillStyle = isH ? "#ffffff" : "rgba(238,241,247,.72)";
+        // keep every label fully inside the card, however close its node sits to the edge
+        const tw = ctx.measureText(n.name).width, pad = 12;
         if (narrow) {
           ctx.textAlign = "center";
-          ctx.fillText(n.name, n.x, n.y + 18);
+          ctx.fillText(n.name, Math.min(Math.max(n.x, pad + tw / 2), W - pad - tw / 2), n.y + 18);
         } else {
           ctx.textAlign = n.side > 0 ? "left" : "right";
-          ctx.fillText(n.name, n.x + n.side * 11, n.y + 4);
+          const lx = n.x + n.side * 11;
+          ctx.fillText(n.name, n.side > 0 ? Math.min(lx, W - pad - tw) : Math.max(lx, pad + tw), n.y + 4);
         }
       }
       ctx.globalAlpha = 1;

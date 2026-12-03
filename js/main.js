@@ -1,5 +1,5 @@
-import { createConstellation } from "./constellation.js?v=20261204b";
-import { initHobbies } from "./hobbies.js?v=20261204b";
+import { createConstellation } from "./constellation.js?v=20261204e";
+import { initHobbies } from "./hobbies.js?v=20261204e";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -29,7 +29,7 @@ $$("[data-portrait]").forEach((el) => {
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
 let datafield = null;
-import("./datafield.js?v=20261204b")
+import("./datafield.js?v=20261204e")
   .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
@@ -37,7 +37,7 @@ import("./datafield.js?v=20261204b")
 let universe = null;
 const labels = {};
 $$(".city-label").forEach((el) => (labels[el.dataset.city] = el));
-import("./universe.js?v=20261204b")
+import("./universe.js?v=20261204e")
   .then((m) => {
     try { universe = m.createUniverse($("#universe"), { reduced, labels }); }
     catch (e) { console.warn("WebGL unavailable", e); document.body.classList.add("no-webgl"); }
@@ -415,28 +415,37 @@ if (!gsap || !ScrollTrigger || reduced) {
   }
 
   /* ---------------- Stats ---------------- */
+  // Safety net: if animation frames don't run (background tab, headless renderer, screenshot tool),
+  // jump each stat animation to its end a moment after it triggers, so it never stays frozen at 0.
+  const settle = (start, trigger) => ({
+    trigger, start, once: true,
+    onEnter: (self) => { const a = self.animation; setTimeout(() => a && a.progress() < 1 && a.progress(1), 2800); },
+  });
   $$("[data-count]").forEach((el) => {
     const target = parseFloat(el.dataset.count);
     const dec = parseInt(el.dataset.decimals || "0", 10);
+    // The real value stays in the HTML (for link previews, crawlers, no-JS readers).
+    // The count-up from 0 starts only as the number reaches the bottom edge, so visitors never see it jump.
     const o = { v: 0 };
     gsap.to(o, {
       v: target, duration: 2.2, ease: "power3.out",
-      scrollTrigger: { trigger: el, start: "top 90%", once: true },
+      scrollTrigger: settle("top bottom", el),
       onUpdate: () => (el.textContent = o.v.toFixed(dec)),
+      onComplete: () => (el.textContent = target.toFixed(dec)),
     });
   });
   $$(".donut .fill").forEach((c) => {
     const C = 2 * Math.PI * 52;
     gsap.set(c, { strokeDasharray: C, strokeDashoffset: C });
-    gsap.to(c, { strokeDashoffset: C * (1 - parseFloat(c.dataset.donut)), duration: 2.2, ease: "power3.out", scrollTrigger: { trigger: c, start: "top 92%", once: true } });
+    gsap.to(c, { strokeDashoffset: C * (1 - parseFloat(c.dataset.donut)), duration: 2.2, ease: "power3.out", scrollTrigger: settle("top 92%", c) });
   });
   gsap.to(".dots .hit", {
     backgroundColor: "#ff9f43", boxShadow: "0 0 12px rgba(255,159,67,.8)", duration: 0.4, stagger: 0.16,
-    scrollTrigger: { trigger: ".dots", start: "top 92%", once: true },
+    scrollTrigger: settle("top 92%", ".dots"),
   });
-  gsap.from(".bar i", { scaleX: 0, duration: 2.2, ease: "power3.out", scrollTrigger: { trigger: ".bar", start: "top 92%", once: true } });
-  gsap.from(".medal", { rotateY: 720, scale: 0.4, duration: 2.2, ease: "power3.out", scrollTrigger: { trigger: ".medal", start: "top 92%", once: true } });
-  gsap.from(".meter i", { scaleX: 0, duration: 1.4, ease: "power3.out", stagger: 0.1, scrollTrigger: { trigger: ".meters", start: "top 85%", once: true } });
+  gsap.from(".bar i", { scaleX: 0, duration: 2.2, ease: "power3.out", scrollTrigger: settle("top 92%", ".bar") });
+  gsap.from(".medal", { rotateY: 720, scale: 0.4, duration: 2.2, ease: "power3.out", scrollTrigger: settle("top 92%", ".medal") });
+  gsap.from(".meter i", { scaleX: 0, duration: 1.4, ease: "power3.out", stagger: 0.1, scrollTrigger: settle("top 85%", ".meters") });
 
   /* ---------------- Work: cards slide in once (the carousel itself is set up above) ---------------- */
   gsap.from(".work-track .case", {
