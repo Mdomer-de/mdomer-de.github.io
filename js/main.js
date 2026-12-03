@@ -1,5 +1,5 @@
-import { createConstellation } from "./constellation.js";
-import { initHobbies } from "./hobbies.js";
+import { createConstellation } from "./constellation.js?v=20261203c";
+import { initHobbies } from "./hobbies.js?v=20261203c";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -29,7 +29,7 @@ $$("[data-portrait]").forEach((el) => {
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
 let datafield = null;
-import("./datafield.js")
+import("./datafield.js?v=20261203c")
   .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
@@ -37,7 +37,7 @@ import("./datafield.js")
 let universe = null;
 const labels = {};
 $$(".city-label").forEach((el) => (labels[el.dataset.city] = el));
-import("./universe.js")
+import("./universe.js?v=20261203c")
   .then((m) => {
     try { universe = m.createUniverse($("#universe"), { reduced, labels }); }
     catch (e) { console.warn("WebGL unavailable", e); document.body.classList.add("no-webgl"); }
