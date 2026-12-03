@@ -99,20 +99,51 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     sBaseX[i] = x;
     scatter.set([x, y, z], i * 3);
   }
-  // the trend line rises over time but with ups and downs; the waves travel along with the dots
-  const trend = (x, drift, t) => SLOPE * x + 0.42 * Math.sin(1.3 * (x - drift)) + 0.16 * Math.sin(2.9 * (x - drift) + 1) + 0.12 * Math.sin(t * 0.6);
+  // Live line chart: a jagged series (random walk, drifting upwards) streams in from the right
+  // like a market feed; a new point every TICK seconds, everything slides left, the tip is live.
+  const LM = 42, LX0 = -3.1, LX1 = 3.1, LDX = (LX1 - LX0) / (LM - 1), TICK = 0.42;
+  const series = [0];
+  for (let j = 1; j <= LM; j++) series.push(series[j - 1] + 0.16 + randn());
+  let lineTicks = 0, lineLo = Math.min(...series), lineHi = Math.max(...series);
+  const nHead = Math.min(40, nA >> 3);
+  const headOff = Array.from({ length: nHead }, () => [randn() * 0.05, randn() * 0.05]);
+  const lineAt = (x, phase) => {
+    const idx = clamp((x - LX0) / LDX + phase, 0, LM - 0.0001);
+    const i0 = Math.floor(idx), f = idx - i0;
+    const v = lerp(series[i0], series[i0 + 1], f);
+    return lerp(-1.9, 2.1, (v - lineLo) / (lineHi - lineLo || 1));
+  };
   function flowScatter(t) {
-    const drift = t * 0.22;
-    for (let i = 0; i < nA; i++) { // the saffron line itself
-      const x = scatter[i * 3];
-      scatter[i * 3 + 1] = clamp(trend(x, drift, t), -2.2, 2.45);
-    }
-    for (let i = nA + nX; i < N; i++) {
-      const x = ((((sBaseX[i] + 3.2 + drift) % 6.4) + 6.4) % 6.4) - 3.2;
+    // new points arrive on a fixed clock, so the line and the dots slide at the same speed
+    const ticks = Math.floor(t / TICK);
+    let add = Math.min(ticks - lineTicks, LM);
+    if (lineTicks === 0) add = 0;
+    lineTicks = ticks;
+    while (add-- > 0) { series.shift(); series.push(series[series.length - 1] + 0.16 + randn()); }
+    const phase = t / TICK - ticks;
+    let lo = Infinity, hi = -Infinity;
+    for (const v of series) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    lineLo += (lo - lineLo) * 0.05; lineHi += (hi - lineHi) * 0.05;
+
+    for (let i = 0; i < nA; i++) { // the saffron line, with a glowing live tip
+      if (i < nHead) {
+        const pulse = 0.6 + 0.4 * Math.sin(t * 5);
+        scatter[i * 3] = LX1 + headOff[i][0] * pulse;
+        scatter[i * 3 + 1] = lineAt(LX1, phase) + headOff[i][1] * pulse;
+        continue;
+      }
+      const x = lerp(LX0, LX1, (i - nHead) / (nA - nHead));
       scatter[i * 3] = x;
-      scatter[i * 3 + 1] = clamp(trend(x, drift, t) + sResid[i] * 0.8, -2.1, 2.3);
+      scatter[i * 3 + 1] = lineAt(x, phase);
+    }
+    const speed = LDX / TICK;
+    for (let i = nA + nX; i < N; i++) { // the dots ride along with the data
+      const x = ((((sBaseX[i] + 3.2 - t * speed) % 6.4) + 6.4) % 6.4) - 3.2;
+      scatter[i * 3] = x;
+      scatter[i * 3 + 1] = clamp(lineAt(clamp(x, LX0, LX1), phase) + sResid[i] * 0.55, -2.1, 2.35);
     }
   }
+  flowScatter(0);
 
   // 2. Live candlestick chart (price moving up and down over time)
   const bars = new Float32Array(N * 3);
@@ -131,23 +162,50 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
       bars.set([x, y, 0], i * 3);
     }
   }
-  const price = (x, t) => 0.1 + 0.3 * x + 0.55 * Math.sin(0.85 * x + t * 0.55) + 0.28 * Math.sin(2.1 * x - t * 0.9) + 0.12 * Math.sin(5.3 * x + t * 1.7);
+  // Live market feed: real open/high/low/close candles from a random walk. The last candle
+  // is live (its price keeps ticking and stretches its wick); every couple of seconds it closes,
+  // a new one opens and the chart slides one candle to the left.
   const o = new Float32Array(K), c = new Float32Array(K), hi = new Float32Array(K), lo = new Float32Array(K);
-  function moveCandles(t) {
+  {
+    let prev = 0;
     for (let k = 0; k < K; k++) {
-      const cx = CX0 + k * CW;
-      o[k] = price(cx - CW * 0.45, t); c[k] = price(cx + CW * 0.45, t);
-      hi[k] = Math.max(o[k], c[k]) + 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(k * 1.9 + t * 1.1));
-      lo[k] = Math.min(o[k], c[k]) - 0.1 - 0.2 * (0.5 + 0.5 * Math.sin(k * 2.7 - t * 0.9));
-      candleUp[k] = c[k] >= o[k] ? 1 : 0;
+      o[k] = prev; c[k] = prev + randn() + 0.05;
+      hi[k] = Math.max(o[k], c[k]) + Math.abs(randn()) * 0.45;
+      lo[k] = Math.min(o[k], c[k]) - Math.abs(randn()) * 0.45;
+      prev = c[k];
     }
+    o[K - 1] = c[K - 1] = hi[K - 1] = lo[K - 1] = c[K - 2]; // the live candle starts flat
+  }
+  let liveTarget = c[K - 1], nextSub = 0, nextClose = 0, slide = 0, lastCandleT = 0;
+  let pLo = Math.min(...lo), pHi = Math.max(...hi);
+  function moveCandles(t) {
+    const dt = clamp(t - lastCandleT, 0, 0.1);
+    lastCandleT = t;
+    const L = K - 1;
+    if (t > nextSub) { liveTarget += randn() * 0.32; nextSub = t + 0.11; }
+    c[L] += (liveTarget - c[L]) * 0.25;
+    hi[L] = Math.max(hi[L], c[L]); lo[L] = Math.min(lo[L], c[L]);
+    if (t > nextClose) {
+      if (nextClose) { // close the live candle, open a new one
+        for (let k = 0; k < L; k++) { o[k] = o[k + 1]; c[k] = c[k + 1]; hi[k] = hi[k + 1]; lo[k] = lo[k + 1]; }
+        o[L] = c[L] = hi[L] = lo[L] = liveTarget = c[L - 1];
+        slide = 1;
+      }
+      nextClose = t + 1.4 + Math.random() * 0.9;
+    }
+    slide = Math.max(0, slide - dt * 3.2);
+    const sl = smooth(slide);
+    let mn = Infinity, mx = -Infinity;
+    for (let k = 0; k < K; k++) { mn = Math.min(mn, lo[k]); mx = Math.max(mx, hi[k]); candleUp[k] = c[k] >= o[k] ? 1 : 0; }
+    pLo += (mn - pLo) * 0.06; pHi += (mx - pHi) * 0.06;
+    const Y = (v) => lerp(-2.0, 2.25, (v - pLo) / (pHi - pLo || 1));
     for (let i = 0; i < N; i++) {
       if (isX(i)) continue;
-      const k = cK[i], cx = CX0 + k * CW;
+      const k = cK[i], cx = CX0 + (k + sl) * CW;
       let x, y;
-      if (isA(i)) { x = cx + cW[i]; y = lerp(lo[k], hi[k], cU[i]); } // wick
+      if (isA(i)) { x = cx + cW[i]; y = lerp(Y(lo[k]), Y(hi[k]), cU[i]); } // wick
       else {
-        const b0 = Math.min(o[k], c[k]), b1 = Math.max(Math.max(o[k], c[k]), b0 + 0.05);
+        const b0 = Y(Math.min(o[k], c[k])), b1 = Math.max(Y(Math.max(o[k], c[k])), b0 + 0.05);
         x = cx + cW[i] * BODY; y = lerp(b0, b1, cU[i]);
       }
       bars[i * 3] = x; bars[i * 3 + 1] = y; bars[i * 3 + 2] = cZ[i];
