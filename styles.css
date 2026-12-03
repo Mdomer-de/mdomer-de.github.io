@@ -584,6 +584,15 @@ main, .nav { position: relative; z-index: 2; }
 .footer a:hover { color: var(--saffron); }
 
 /* ============ Responsive ============ */
+/* Desktop: tighter, even rhythm between sections (about 200px between blocks at 1440px) */
+@media (min-width: 901px) {
+  .section { padding-top: clamp(72px, 7vw, 100px); padding-bottom: clamp(72px, 7vw, 100px); }
+  .work { padding-top: clamp(72px, 7vw, 100px); padding-bottom: clamp(72px, 7vw, 100px); }
+  .section-head { margin-bottom: clamp(36px, 4.4vw, 64px); }
+  .role { padding-bottom: 56px; }
+  .creds { margin-top: 48px; }
+  .contact { padding-top: 96px; }
+}
 @media (max-width: 1100px) {
   .stats { grid-template-columns: 1fr 1fr; }
   .creds { grid-template-columns: 1fr; }
