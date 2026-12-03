@@ -613,7 +613,7 @@ main, .nav { position: relative; z-index: 2; }
   .work-bar { margin-top: 18px; }
   .role { padding-bottom: 48px; }
   .role { grid-template-columns: 1fr; gap: 6px; }
-  #constellation { height: 820px; }
+  #constellation { height: 1060px; }
   .skill-detail { padding: 18px 20px; }
 }
 @media (max-width: 560px) {

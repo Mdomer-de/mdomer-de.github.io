@@ -2,11 +2,15 @@
 const GROUPS = [
   {
     name: "Finance & Analysis", color: "#4f8cff",
-    skills: ["Econometrics", "Statistical modelling", "Valuation & risk", "Credit & counterparty", "Benchmarking", "Document review"],
+    skills: ["Econometrics", "VaR / CVaR", "Valuation & risk", "Statistical modelling", "Credit & counterparty", "Benchmarking", "Document review"],
+  },
+  {
+    name: "AI", color: "#b59bff",
+    skills: ["AI-assisted analysis", "AI-assisted development", "LLM prompting", "Output verification", "Custom GPT agents", "Workflow automation"],
   },
   {
     name: "Tools", color: "#7ee0ff",
-    skills: ["Excel", "PowerPoint", "Python", "SQL", "R", "Tableau", "Word", "Outlook"],
+    skills: ["Excel", "PowerPoint", "Word", "Outlook", "SQL", "R", "Tableau"],
   },
   {
     name: "Commercial", color: "#ff9f43",
@@ -15,11 +19,17 @@ const GROUPS = [
 ];
 
 const LINKS = [
-  ["Econometrics", "R"], ["Statistical modelling", "Python"], ["Statistical modelling", "R"],
+  ["Econometrics", "R"], ["Statistical modelling", "R"],
   ["Benchmarking", "Excel"], ["Credit & counterparty", "Valuation & risk"], ["SQL", "Tableau"],
-  ["Python", "SQL"], ["Client advisory", "Document review"], ["B2B presentation", "PowerPoint"],
+  ["Client advisory", "Document review"], ["B2B presentation", "PowerPoint"],
   ["Stakeholder mgmt", "PowerPoint"], ["Lead qualification", "Excel"], ["Benchmarking", "B2B presentation"],
   ["India ⇄ Germany", "Client advisory"], ["Econometrics", "Statistical modelling"], ["Valuation & risk", "Excel"],
+  // M-O Terminal ties the risk work to the AI-assisted build
+  ["VaR / CVaR", "Valuation & risk"], ["VaR / CVaR", "Statistical modelling"], ["VaR / CVaR", "AI-assisted development"],
+  ["AI-assisted analysis", "Output verification"], ["LLM prompting", "Output verification"],
+  // Ginimao Estate: variety benchmarking and the buyer-feedback tracker were AI-assisted
+  ["AI-assisted analysis", "Benchmarking"], ["AI-assisted analysis", "Excel"],
+  ["Custom GPT agents", "Workflow automation"], ["AI-assisted development", "LLM prompting"],
 ];
 
 const DETAIL = {
@@ -27,15 +37,21 @@ const DETAIL = {
   "Econometrics": "Coursework · see Education",
   "Statistical modelling": "Coursework · see Education",
   "Valuation & risk": "Certification · see Certifications",
+  "VaR / CVaR": "M-O Terminal · see Side project",
   "Credit & counterparty": "Certification · see Certifications",
+  "AI-assisted analysis": "Ginimao Estate (variety benchmarking, buyer-feedback tracker), M-O Terminal and thesis on AI-provider concentration · see Selected work, Side project and Education",
+  "AI-assisted development": "Claude Code · M-O Terminal · see Side project",
+  "LLM prompting": "M-O Terminal and Generative AI Mastermind · see Side project and Certifications",
+  "Output verification": "M-O Terminal and thesis on AI-provider concentration · see Side project and Education",
+  "Custom GPT agents": "Generative AI Mastermind · see Certifications",
+  "Workflow automation": "Generative AI Mastermind · see Certifications",
   "Benchmarking": "Ginimao Estate · see Selected work",
   "Document review": "Germandians · see Selected work",
   "Excel": "Ginimao Estate and Germandians · see Selected work",
   "PowerPoint": "Ginimao Estate · see Selected work",
-  "Python": "Certification · see Certifications",
-  "SQL": "Certification · see Certifications",
-  "R": "Coursework and certification · see Education",
-  "Tableau": "Certification · see Certifications",
+  "SQL": "Coursework level · see Certifications",
+  "R": "Coursework level · see Education and Certifications",
+  "Tableau": "Coursework level · see Certifications",
   "Word": "Used daily in both roles.",
   "Outlook": "Used daily in both roles.",
   "Client advisory": "Germandians · see Selected work",
@@ -80,17 +96,17 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
     canvas.width = W * dpr; canvas.height = H * dpr;
     narrow = W < 760;
     const hubPos = narrow
-      ? [[W * 0.5, H * 0.19], [W * 0.5, H * 0.5], [W * 0.5, H * 0.8]]
-      : [[W * 0.2, H * 0.33], [W * 0.5, H * 0.66], [W * 0.8, H * 0.33]];
-    const R = narrow ? Math.min(W * 0.32, H * 0.12) : Math.min(W * 0.1, H * 0.23);
+      ? [[W * 0.5, H * 0.15], [W * 0.5, H * 0.385], [W * 0.5, H * 0.62], [W * 0.5, H * 0.855]]
+      : [[W * 0.2, H * 0.31], [W * 0.4, H * 0.7], [W * 0.61, H * 0.31], [W * 0.8, H * 0.7]];
+    const R = narrow ? Math.min(W * 0.32, H * 0.09) : Math.min(W * 0.072, H * 0.2);
     hubs.forEach((h, i) => { h.bx = hubPos[i][0]; h.by = hubPos[i][1]; });
     nodes.forEach((n) => {
       if (n.hub) return;
       const h = hubs[n.group];
       const a = (n.idx / n.count) * Math.PI * 2 - Math.PI / 2 + n.group * 0.5;
-      const r = n.idx % 2 ? 1 : 0.82;
+      const r = n.idx % 2 ? 1 : narrow ? 0.66 : 0.82;
       n.bx = h.bx + Math.cos(a) * r * (narrow ? W * 0.3 : R);
-      n.by = h.by + Math.sin(a) * r * (narrow ? H * 0.105 : R);
+      n.by = h.by + Math.sin(a) * r * (narrow ? H * 0.085 : R);
       n.side = Math.cos(a) >= 0 ? 1 : -1;
     });
   }
@@ -101,7 +117,7 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
     if (!n) {
       g.textContent = HINT;
       nm.textContent = "Every skill, and where it was used";
-      tx.textContent = "Lines show how my skills connect across finance, tools and commercial work.";
+      tx.textContent = "Lines show how my skills connect across finance, AI, tools and commercial work.";
     } else if (n.hub) {
       g.textContent = "Skill group";
       nm.textContent = n.name;
@@ -164,7 +180,7 @@ export function createConstellation(canvas, detailEl, { reduced = false } = {}) 
         if (narrow) {
           ctx.textAlign = "left";
           ctx.fillStyle = n.color;
-          ctx.fillText(n.name.toUpperCase(), 18, n.by - H * 0.105 - 26);
+          ctx.fillText(n.name.toUpperCase(), 18, n.by - H * 0.085 - 26);
         } else {
           ctx.textAlign = "center";
           ctx.fillText(n.name, n.x, n.y - 26);
