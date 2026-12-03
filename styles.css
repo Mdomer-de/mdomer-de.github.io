@@ -57,6 +57,7 @@ body::after {
 /* lvh = height with the phone's address bar hidden, so the canvas never changes size (or leaves a gap) as the bar slides */
 #universe { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; }
 .no-webgl #universe { display: none; }
+#datafield { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; pointer-events: none; }
 .no-webgl body, body.no-webgl {
   background:
     radial-gradient(circle at 75% 35%, rgba(79,140,255,.22), transparent 45%),

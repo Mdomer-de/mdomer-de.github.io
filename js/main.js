@@ -27,6 +27,11 @@ $$("[data-portrait]").forEach((el) => {
   }
 });
 
+/* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
+import("./datafield.js")
+  .then((m) => { try { m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
+  .catch((e) => console.warn("Data field failed to load", e));
+
 /* ---------------- 3D universe ---------------- */
 let universe = null;
 const labels = {};
