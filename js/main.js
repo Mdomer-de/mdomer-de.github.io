@@ -28,8 +28,9 @@ $$("[data-portrait]").forEach((el) => {
 });
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
+let datafield = null;
 import("./datafield.js")
-  .then((m) => { try { m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
+  .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
 /* ---------------- 3D universe ---------------- */
@@ -281,7 +282,7 @@ function staticSetup() {
   });
   $$(".dots .hit").forEach((d) => (d.style.background = "#ff9f43"));
   const onScroll = () => {
-    universe?.setProgress(stageProgress());
+    { const sp = stageProgress(); universe?.setProgress(sp); datafield?.setProgress(sp); }
     const max = document.documentElement.scrollHeight - innerHeight;
     $(".scroll-progress i").style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
     $(".nav").classList.toggle("scrolled", scrollY > 40);
@@ -323,7 +324,7 @@ if (!gsap || !ScrollTrigger || reduced) {
   let lastY = 0;
   gsap.ticker.add(() => {
     const y = window.scrollY;
-    universe?.setProgress(stageProgress());
+    { const sp = stageProgress(); universe?.setProgress(sp); datafield?.setProgress(sp); }
     const max = document.documentElement.scrollHeight - innerHeight;
     bar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
     nav.classList.toggle("scrolled", y > 40);

@@ -57,6 +57,8 @@ body::after {
 /* lvh = height with the phone's address bar hidden, so the canvas never changes size (or leaves a gap) as the bar slides */
 #universe { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; }
 .no-webgl #universe { display: none; }
+.axis-labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+.axis-label { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(200,215,255,.8); will-change: transform; }
 #datafield { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; display: block; pointer-events: none; }
 .no-webgl body, body.no-webgl {
   background:

@@ -1,8 +1,11 @@
-// Background "data field": a slow constellation of stars, live mini charts and formulas
-// drifting upwards behind the 3D universe. Plain Canvas 2D, decorative only.
+// Background "data field": a still constellation of stars plus live mini charts and formulas.
+// Nothing drifts: charts stay where they are and update in place like a live feed, then
+// fade out and reappear somewhere else. The whole layer dims section by section so the
+// 3D graph in front can take over. Plain Canvas 2D, decorative only.
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -52,15 +55,20 @@ const LIVE = {
   d: () => { const v = randn() * 1.4; return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2); },
 };
 
+// candlesticks appear twice as often as the rest
 const CHARTS = [
+  { type: "candles", label: "OHLC" },
+  { type: "candles", label: "OHLC · 1m" },
   { type: "line", label: "returns" },
   { type: "line", label: "rolling σ" },
-  { type: "bell", label: "VaR 95%" },
   { type: "bars", label: "distribution" },
-  { type: "candles", label: "OHLC" },
   { type: "scatter", label: "regression" },
   { type: "drawdown", label: "drawdown" },
 ];
+
+// how strongly the layer shows in each part of the page: hero, About, Work, Contact
+const DIM = [1, 0.5, 0.3, 0.1];
+const STAR_DIM = [1, 0.75, 0.6, 0.35];
 
 export function createDataField(canvas, { reduced = false } = {}) {
   const ctx = canvas.getContext("2d");
@@ -70,124 +78,158 @@ export function createDataField(canvas, { reduced = false } = {}) {
   let W = 0, H = 0;
 
   const counts = mobile
-    ? { stars: 46, charts: 3, formulas: 6, link: 95 }
-    : { stars: 105, charts: 6, formulas: 12, link: 130 };
+    ? { stars: 46, charts: 3, formulas: 5, link: 95 }
+    : { stars: 105, charts: 6, formulas: 10, link: 130 };
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
     if (w === W && h === H) return false;
+    const sx = W ? w / W : 1, sy = H ? h / H : 1;
     W = w; H = h;
     canvas.width = Math.round(W * pr);
     canvas.height = Math.round(H * pr);
     ctx.setTransform(pr, 0, 0, pr, 0, 0);
+    // keep everything in proportion when the window changes size
+    stars.forEach((s) => { s.x *= sx; s.y *= sy; });
+    formulas.forEach((f) => { f.x *= sx; f.y *= sy; });
+    charts.forEach((c) => { c.x = clamp(c.x * sx, 8, Math.max(8, W - c.w - 8)); c.y = clamp(c.y * sy, 8, Math.max(8, H - c.h - 8)); });
     return true;
   }
+  const stars = [], formulas = [], charts = [];
   resize();
 
-  // ---------- stars (constellation) ----------
-  const stars = [];
-  function makeStar(spread) {
+  // ---------- stars (still constellation, only twinkling) ----------
+  for (let i = 0; i < counts.stars; i++) {
     const depth = rand(0.25, 1);
-    return {
-      x: rand(0, W), y: spread ? rand(0, H) : H + rand(4, 60),
-      depth, r: 0.45 + depth * 1.05,
-      vy: 5 + depth * 13, phase: rand(0, TAU), tw: rand(0.6, 1.8),
+    stars.push({
+      x: rand(0, W), y: rand(0, H), depth, r: 0.45 + depth * 1.05,
+      phase: rand(0, TAU), tw: rand(0.6, 1.8),
       c: Math.random() < 0.16 ? SAFFRON : Math.random() < 0.5 ? CYAN : WHITE,
-    };
+    });
   }
-  for (let i = 0; i < counts.stars; i++) stars.push(makeStar(true));
+
+  // ---------- placement: keep charts and formulas from stacking on each other ----------
+  const boxes = () => [
+    ...charts.map((c) => ({ x: c.x, y: c.y, w: c.w, h: c.h })),
+    ...formulas.map((f) => ({ x: f.x, y: f.y - f.size, w: f.w, h: f.size + 4 })),
+  ];
+  function place(w, h, skip) {
+    let best = null, bestHit = Infinity;
+    for (let tries = 0; tries < 14; tries++) {
+      const x = rand(10, Math.max(12, W - w - 10)), y = rand(70, Math.max(72, H - h - 20));
+      const hit = boxes().filter((b) => b !== skip && x < b.x + b.w + 30 && x + w + 30 > b.x && y < b.y + b.h + 30 && y + h + 30 > b.y).length;
+      if (hit < bestHit) { best = { x, y }; bestHit = hit; if (!hit) break; }
+    }
+    return best;
+  }
 
   // ---------- formulas ----------
-  const formulas = [];
-  function renderFormula(f) {
-    f.text = f.src.replace(/\{(\w)\}/g, (_, k) => LIVE[k]());
-  }
-  function makeFormula(spread) {
+  function renderFormula(f) { f.text = f.src.replace(/\{(\w)\}/g, (_, k) => LIVE[k]()); }
+  function makeFormula(now, initial) {
     const depth = rand(0.35, 1);
-    const f = {
-      src: pick(FORMULAS), depth,
-      size: Math.round(10 + depth * 4),
-      x: rand(10, Math.max(20, W - 220)), y: spread ? rand(0, H) : H + rand(10, 120),
-      vy: 9 + depth * 14, born: performance.now() / 1000 - (spread ? 10 : 0),
+    const size = Math.round(10 + depth * 4);
+    const f = { src: pick(FORMULAS), depth, size, w: 0, x: 0, y: 0, next: 0,
       c: Math.random() < 0.3 ? SAFFRON : Math.random() < 0.5 ? CYAN : WHITE,
-      a: 0.14 + depth * 0.18, next: 0,
-    };
+      a: 0.14 + depth * 0.18,
+      born: now - (initial ? rand(0, 6) : 0), life: rand(14, 26) };
     renderFormula(f);
+    f.w = f.text.length * size * 0.6;
+    const p = place(f.w, size);
+    f.x = p.x; f.y = p.y + size;
     return f;
   }
-  for (let i = 0; i < counts.formulas; i++) formulas.push(makeFormula(true));
 
   // ---------- charts ----------
-  const charts = [];
-  function walk(n, vol, drift = 0) {
-    const out = [0];
-    for (let i = 1; i < n; i++) out.push(out[i - 1] + drift + randn() * vol);
-    return out;
-  }
+  const walk = (n, vol, drift = 0) => { const out = [0]; for (let i = 1; i < n; i++) out.push(out[i - 1] + drift + randn() * vol); return out; };
+  function newCandle(o) { return { o, c: o, h: o, l: o }; }
   function chartData(type) {
     switch (type) {
-      case "line": return { pts: walk(48, 1, 0.06) };
+      case "line": return { pts: walk(48, 1, 0.05) };
       case "drawdown": {
-        const p = walk(60, 1, 0.05); let peak = -Infinity;
-        return { pts: p.map((v) => { peak = Math.max(peak, v); return v - peak; }) };
+        const price = walk(60, 1, 0.05);
+        return { price, pts: [] };
       }
       case "bars": {
         const bins = 13;
-        return { pts: Array.from({ length: bins }, (_, k) => Math.exp(-((k - 6) ** 2) / (2 * 2.6 ** 2)) * (0.85 + Math.random() * 0.3)) };
+        const target = () => Array.from({ length: bins }, (_, k) => Math.exp(-((k - 6) ** 2) / (2 * 2.6 ** 2)) * (0.8 + Math.random() * 0.35));
+        const t0 = target();
+        return { pts: t0.slice(), goal: t0, target };
       }
       case "candles": {
         const c = []; let o = 0;
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 20; i++) {
           const cl = o + randn() * 1.1 + 0.05;
           c.push({ o, c: cl, h: Math.max(o, cl) + Math.random() * 0.8, l: Math.min(o, cl) - Math.random() * 0.8 });
           o = cl;
         }
+        c[c.length - 1] = newCandle(o); // the live candle
         return { pts: c };
       }
       case "scatter": {
         const slope = rand(0.35, 0.8);
-        return { slope, pts: Array.from({ length: 34 }, () => { const x = Math.random(); return { x, y: clamp(0.15 + x * slope + randn() * 0.09, 0.02, 0.98) }; }) };
+        const mk = () => { const x = Math.random(); return { x, y: clamp(0.15 + x * slope + randn() * 0.09, 0.02, 0.98) }; };
+        return { slope, mk, pts: Array.from({ length: 34 }, mk) };
       }
       default: return {};
     }
   }
-  function overlaps(x, y, w, h) {
-    return charts.some((c) => x < c.x + c.w + 40 && x + w + 40 > c.x && y < c.y + c.h + 60 && y + h + 60 > c.y);
-  }
-  function makeChart(spread) {
+  function makeChart(now, initial) {
     const kind = pick(CHARTS);
     const depth = rand(0.45, 1);
     const w = Math.round((mobile ? 110 : 150) + depth * (mobile ? 40 : 80));
     const h = Math.round(w * rand(0.42, 0.55));
-    let x = 0, y = 0;
-    for (let tries = 0; tries < 10; tries++) {
-      x = rand(12, Math.max(14, W - w - 12));
-      y = spread ? rand(-h * 0.2, H) : H + rand(20, 200);
-      if (!overlaps(x, y, w, h)) break;
-    }
-    return {
-      ...kind, ...chartData(kind.type), w, h, x, y, depth,
-      vy: 10 + depth * 12,
-      born: performance.now() / 1000 - (spread ? rand(0, 3) : 0),
+    const p = place(w, h);
+    const c = {
+      ...kind, ...chartData(kind.type), w, h, x: p.x, y: p.y, depth,
+      born: now - (initial ? rand(0, 8) : 0), life: rand(16, 30),
       c: Math.random() < 0.4 ? SAFFRON : BLUE,
-      a: 0.18 + depth * 0.14, tick: 0,
+      a: 0.2 + depth * 0.15, tick: 0, sub: 0,
     };
+    if (c.type === "drawdown") updateDrawdown(c);
+    return c;
   }
-  for (let i = 0; i < counts.charts; i++) charts.push(makeChart(true));
+  function updateDrawdown(c) {
+    let peak = -Infinity;
+    c.pts = c.price.map((v) => { peak = Math.max(peak, v); return v - peak; });
+  }
+
+  // live updates, in place
+  function tickChart(c, t) {
+    if (c.type === "line" && t > c.tick) {
+      c.pts.push(c.pts[c.pts.length - 1] + 0.05 + randn()); c.pts.shift();
+      c.tick = t + 0.45;
+    } else if (c.type === "drawdown" && t > c.tick) {
+      c.price.push(c.price[c.price.length - 1] + 0.05 + randn()); c.price.shift();
+      updateDrawdown(c);
+      c.tick = t + 0.5;
+    } else if (c.type === "candles") {
+      const last = c.pts[c.pts.length - 1];
+      if (t > c.sub) { // the live candle's price keeps moving
+        last.c += randn() * 0.28;
+        last.h = Math.max(last.h, last.c); last.l = Math.min(last.l, last.c);
+        c.sub = t + 0.12;
+      }
+      if (t > c.tick) { // close it and open the next one
+        if (c.tick) { c.pts.shift(); c.pts.push(newCandle(last.c)); }
+        c.tick = t + rand(1.3, 2);
+      }
+    } else if (c.type === "bars") {
+      if (t > c.tick) { c.goal = c.target(); c.tick = t + 1.2; }
+      for (let k = 0; k < c.pts.length; k++) c.pts[k] += (c.goal[k] - c.pts[k]) * 0.04;
+    } else if (c.type === "scatter" && t > c.tick) {
+      c.pts[(Math.random() * c.pts.length) | 0] = c.mk();
+      c.tick = t + 0.7;
+    }
+  }
 
   // ---------- drawing ----------
   const rgba = (c, a) => `rgba(${c},${a})`;
-  function edgeFade(y, h) {
-    // fade in from the bottom, fade out towards the top
-    const top = clamp((y + h) / (H * 0.22), 0, 1);
-    const bottom = clamp((H - y) / 120, 0, 1);
-    return Math.min(top, bottom);
-  }
+  const lifeFade = (o, t) => Math.min(clamp((t - o.born) / 1.2, 0, 1), clamp((o.born + o.life - t) / 1.4, 0, 1));
 
-  function drawChart(c, t) {
-    const prog = ease(clamp((t - c.born) / 2.4, 0, 1));
-    const a = c.a * edgeFade(c.y, c.h);
+  function drawChart(c, t, dim) {
+    const prog = ease(clamp((t - c.born) / 2, 0, 1));
+    const a = c.a * dim * lifeFade(c, t);
     if (a <= 0.005) return;
     const { w, h } = c;
     const x0 = c.x, y0 = c.y, pad = 4;
@@ -195,10 +237,12 @@ export function createDataField(canvas, { reduced = false } = {}) {
 
     ctx.save();
     ctx.globalAlpha = a;
-    // label + axes + grid
     ctx.font = `500 9px ${MONO}`;
     ctx.fillStyle = rgba(c.c, 0.95);
     ctx.fillText(c.label.toUpperCase(), x0 + pad, y0 + 9);
+    // live dot next to the label
+    ctx.fillStyle = rgba(SAFFRON, 0.5 + 0.5 * Math.sin(t * 5));
+    ctx.beginPath(); ctx.arc(x0 + w - 8, y0 + 6, 2, 0, TAU); ctx.fill();
     ctx.strokeStyle = rgba(WHITE, 0.5);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -222,7 +266,6 @@ export function createDataField(canvas, { reduced = false } = {}) {
       const px = (i) => ix + (i / (pts.length - 1)) * iw;
       const py = (v) => iy + ih - ((v - lo) / span) * ih * 0.9 - ih * 0.05;
       const baseY = c.type === "drawdown" ? py(0) : iy + ih;
-      // area
       const grad = ctx.createLinearGradient(0, iy, 0, iy + ih);
       grad.addColorStop(0, rgba(col, c.type === "drawdown" ? 0.05 : 0.35));
       grad.addColorStop(1, rgba(col, c.type === "drawdown" ? 0.35 : 0));
@@ -233,13 +276,11 @@ export function createDataField(canvas, { reduced = false } = {}) {
       ctx.lineTo(px(n - 1), baseY);
       ctx.closePath();
       ctx.fill();
-      // line
       ctx.strokeStyle = rgba(col, 1);
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, px(i), py(pts[i]));
       ctx.stroke();
-      // live head
       const hx = px(n - 1), hy = py(pts[n - 1]);
       const pulse = 0.5 + 0.5 * Math.sin(t * 4);
       ctx.fillStyle = rgba(col, 0.25 * pulse);
@@ -254,26 +295,6 @@ export function createDataField(canvas, { reduced = false } = {}) {
         ctx.fillStyle = rgba(col, k === 1 || k === 2 ? 0.95 : 0.55);
         ctx.fillRect(ix + k * bw + 1.5, iy + ih - bh, bw - 3, bh);
       }
-    } else if (c.type === "bell") {
-      const xs = 60, cut = 0.5 - 1.645 / 7; // tail at -1.645σ on a ±3.5σ axis
-      const fx = (u) => Math.exp(-(((u - 0.5) * 7) ** 2) / 2);
-      const n = Math.max(2, Math.floor(xs * prog));
-      // shaded tail
-      if (prog > 0.5) {
-        ctx.fillStyle = rgba(SAFFRON, 0.45 * clamp((prog - 0.5) * 2, 0, 1));
-        ctx.beginPath(); ctx.moveTo(ix, iy + ih);
-        for (let i = 0; i <= xs * cut; i++) { const u = i / xs; ctx.lineTo(ix + u * iw, iy + ih - fx(u) * ih * 0.92); }
-        ctx.lineTo(ix + cut * iw, iy + ih); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = rgba(SAFFRON, 0.9);
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.moveTo(ix + cut * iw, iy + 2); ctx.lineTo(ix + cut * iw, iy + ih); ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      ctx.strokeStyle = rgba(col === SAFFRON ? CYAN : col, 1);
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) { const u = i / (xs - 1); (i ? ctx.lineTo : ctx.moveTo).call(ctx, ix + u * iw, iy + ih - fx(u) * ih * 0.92); }
-      ctx.stroke();
     } else if (c.type === "candles") {
       const pts = c.pts, n = Math.max(1, Math.floor(pts.length * prog));
       let lo = Infinity, hi = -Infinity;
@@ -289,38 +310,46 @@ export function createDataField(canvas, { reduced = false } = {}) {
         const top = py(Math.max(k.o, k.c)), bh = Math.max(1, Math.abs(py(k.o) - py(k.c)));
         ctx.fillRect(cx - bw * 0.32, top, bw * 0.64, bh);
       }
+      // last-price line for the live candle
+      const last = pts[pts.length - 1];
+      ctx.strokeStyle = rgba(WHITE, 0.35);
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(ix, py(last.c)); ctx.lineTo(ix + iw, py(last.c)); ctx.stroke();
+      ctx.setLineDash([]);
     } else if (c.type === "scatter") {
       const n = Math.floor(c.pts.length * clamp(prog * 1.4, 0, 1));
       ctx.fillStyle = rgba(CYAN, 0.9);
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
       for (let i = 0; i < n; i++) {
         const p = c.pts[i];
+        sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y;
         ctx.beginPath(); ctx.arc(ix + p.x * iw, iy + ih - p.y * ih, 1.6, 0, TAU); ctx.fill();
       }
-      if (prog > 0.6) {
+      if (prog > 0.6 && n > 2) { // least-squares line, refitted live
+        const b = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), a0 = (sy - b * sx) / n;
         const g = clamp((prog - 0.6) / 0.4, 0, 1);
         ctx.strokeStyle = rgba(SAFFRON, 1);
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(ix, iy + ih - 0.15 * ih);
-        ctx.lineTo(ix + g * iw, iy + ih - (0.15 + g * c.slope) * ih);
+        ctx.moveTo(ix, iy + ih - a0 * ih);
+        ctx.lineTo(ix + g * iw, iy + ih - (a0 + b * g) * ih);
         ctx.stroke();
       }
     }
     ctx.restore();
   }
 
-  function drawStars(t) {
+  function drawStars(t, dim) {
     const L = counts.link, L2 = L * L;
     ctx.lineWidth = 0.6;
     for (let i = 0; i < stars.length; i++) {
       const a = stars[i];
-      const fa = edgeFade(a.y, 0);
       for (let j = i + 1; j < stars.length; j++) {
         const b = stars[j];
         const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
         if (d2 > L2) continue;
         const k = 1 - Math.sqrt(d2) / L;
-        const al = k * k * 0.22 * Math.min(fa, edgeFade(b.y, 0)) * Math.min(a.depth, b.depth);
+        const al = k * k * 0.22 * Math.min(a.depth, b.depth) * dim;
         if (al < 0.01) continue;
         ctx.strokeStyle = rgba(a.c === SAFFRON || b.c === SAFFRON ? SAFFRON : BLUE, al);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -328,7 +357,7 @@ export function createDataField(canvas, { reduced = false } = {}) {
     }
     for (const s of stars) {
       const tw = 0.55 + 0.45 * Math.sin(t * s.tw + s.phase);
-      const al = (0.35 + s.depth * 0.55) * tw * edgeFade(s.y, 0);
+      const al = (0.35 + s.depth * 0.55) * tw * dim;
       if (al < 0.01) continue;
       if (s.depth > 0.8) {
         ctx.fillStyle = rgba(s.c, al * 0.18);
@@ -339,104 +368,96 @@ export function createDataField(canvas, { reduced = false } = {}) {
     }
   }
 
-  function drawFormulas(t) {
+  function drawFormulas(t, dim) {
     ctx.textBaseline = "alphabetic";
     for (const f of formulas) {
-      const a = f.a * edgeFade(f.y, f.size);
+      const a = f.a * dim * lifeFade(f, t);
       if (a < 0.01) continue;
-      // characters type in, like a calculation being written out
-      const shown = Math.floor(clamp((t - f.born) * 22, 0, f.text.length));
+      const shown = Math.floor(clamp((t - f.born) * 22, 0, f.text.length)); // types itself out
       ctx.font = `400 ${f.size}px ${MONO}`;
       ctx.fillStyle = rgba(f.c, a);
       ctx.fillText(f.text.slice(0, shown), f.x, f.y);
     }
   }
 
-  // ---------- motion ----------
+  // ---------- loop ----------
   let mx = 0, my = 0, tmx = 0, tmy = 0;
-  let lastScroll = window.scrollY;
+  let targetP = 0, p = 0;
   let last = performance.now();
   let running = !reduced;
+  const stageVal = (arr, v) => {
+    const i = Math.min(Math.floor(v), arr.length - 2);
+    return lerp(arr[i], arr[i + 1], clamp(v - i, 0, 1));
+  };
 
-  function step(dt, t) {
-    let ds = window.scrollY - lastScroll;
-    lastScroll = window.scrollY;
-    ds = clamp(ds, -240, 240);
+  const now0 = performance.now() / 1000;
+  for (let i = 0; i < counts.charts; i++) charts.push(makeChart(now0, true));
+  for (let i = 0; i < counts.formulas; i++) formulas.push(makeFormula(now0, true));
+
+  function step(t) {
+    p += (targetP - p) * 0.08;
     mx += (tmx - mx) * 0.04; my += (tmy - my) * 0.04;
-
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      s.y -= s.vy * dt + ds * s.depth * 0.3;
-      if (s.y < -20) stars[i] = makeStar(false);
-      else if (s.y > H + 80) s.y = -10;
+    for (let i = 0; i < charts.length; i++) {
+      const c = charts[i];
+      if (t > c.born + c.life) { charts.splice(i, 1); charts.push(makeChart(t, false)); i--; continue; }
+      tickChart(c, t);
     }
     for (let i = 0; i < formulas.length; i++) {
       const f = formulas[i];
-      f.y -= f.vy * dt + ds * f.depth * 0.38;
+      if (t > f.born + f.life) { formulas.splice(i, 1); formulas.push(makeFormula(t, false)); i--; continue; }
       if (t > f.next && f.src.includes("{")) { renderFormula(f); f.next = t + 0.35 + Math.random() * 0.5; }
-      if (f.y < -30) formulas[i] = makeFormula(false);
-      else if (f.y > H + 160) f.y = -20;
-    }
-    for (let i = 0; i < charts.length; i++) {
-      const c = charts[i];
-      c.y -= c.vy * dt + ds * c.depth * 0.42;
-      // line charts keep ticking: a new point arrives, the oldest drops off
-      if ((c.type === "line") && t - c.born > 2.4 && t > c.tick) {
-        const p = c.pts;
-        p.push(p[p.length - 1] + 0.06 + randn());
-        p.shift();
-        c.tick = t + 0.45;
-      }
-      if (c.y < -c.h - 30) { charts.splice(i, 1); charts.push(makeChart(false)); i--; }
-      else if (c.y > H + 260) c.y = -c.h;
     }
   }
 
   function draw(t) {
+    const dim = stageVal(DIM, p), sdim = stageVal(STAR_DIM, p);
     ctx.clearRect(0, 0, W, H);
     ctx.save();
-    ctx.translate(mx * -14, my * -10);
-    drawStars(t);
-    drawFormulas(t);
-    for (const c of charts) drawChart(c, t);
+    ctx.translate(mx * -10, my * -7);
+    drawStars(t, sdim);
+    drawFormulas(t, dim);
+    for (const c of charts) drawChart(c, t, dim);
     ctx.restore();
   }
 
   function frame(now) {
     if (!running) return;
-    const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     const t = now / 1000;
-    step(dt, t);
+    step(t);
     draw(t);
     requestAnimationFrame(frame);
   }
 
-  if (reduced) {
-    // still picture: everything fully drawn, nothing moves
-    const t = performance.now() / 1000 + 60;
-    formulas.forEach((f) => (f.born = 0));
-    charts.forEach((c) => (c.born = 0));
+  function still() {
+    // reduced motion: one fully drawn picture, nothing moves
+    const t = performance.now() / 1000;
+    charts.forEach((c) => { c.born = t - 5; c.life = 1e9; });
+    formulas.forEach((f) => { f.born = t - 5; f.life = 1e9; });
+    p = targetP;
     draw(t);
-  } else {
-    requestAnimationFrame(frame);
   }
+  if (reduced) still(); else requestAnimationFrame(frame);
 
-  function onResize() {
-    if (!resize()) return;
-    if (reduced) draw(performance.now() / 1000 + 60);
-  }
+  function onResize() { if (resize() && reduced) still(); }
   if ("ResizeObserver" in window) new ResizeObserver(onResize).observe(canvas);
   else window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", () => {
     if (reduced) return;
     if (document.hidden) running = false;
-    else if (!running) { running = true; last = performance.now(); lastScroll = window.scrollY; requestAnimationFrame(frame); }
+    else if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
   });
   window.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     tmx = e.clientX / W - 0.5; tmy = e.clientY / H - 0.5;
   }, { passive: true });
 
-  return { canvas };
+  return {
+    // same 0..3 scroll progress the globe uses: 0 hero, 1 About, 2 Work, 3 Contact
+    setProgress(v) {
+      const n = clamp(v, 0, 3);
+      if (reduced) { if (Math.abs(n - targetP) > 0.05) { targetP = n; still(); } return; }
+      targetP = n;
+    },
+  };
 }

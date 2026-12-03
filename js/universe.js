@@ -77,8 +77,10 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
   }
 
   // 1. Scatter plot + regression line + axes
+  // (time & effort on x, results on y; the cloud keeps flowing along the time axis)
   const scatter = new Float32Array(N * 3);
   const SLOPE = 0.55;
+  const sBaseX = new Float32Array(N), sResid = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     let x, y, z;
     if (isA(i)) {
@@ -90,25 +92,62 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
       z = 0;
     } else {
       x = clamp(randn() * 1.25, -3.2, 3.2);
-      y = clamp(SLOPE * x + randn() * 0.5, -2.1, 2.2);
+      sResid[i] = randn() * 0.5;
+      y = clamp(SLOPE * x + sResid[i], -2.1, 2.2);
       z = randn() * 0.25;
     }
+    sBaseX[i] = x;
     scatter.set([x, y, z], i * 3);
   }
-
-  // 2. Histogram of a normal distribution (bars)
-  const bars = new Float32Array(N * 3);
-  const BINS = 15, BW = 0.32, BASE = -1.9, HMAX = 3.7;
-  const heights = Array.from({ length: BINS }, (_, k) => HMAX * Math.exp(-((k - 7) ** 2) / (2 * 3.1 ** 2)) + 0.12);
-  const binX = (k) => lerp(-3.4, 3.4, k / (BINS - 1));
-  for (let i = 0; i < N; i++) {
-    const k = Math.floor(Math.random() * BINS);
-    let x = binX(k) + (Math.random() - 0.5) * BW, y, z = (Math.random() - 0.5) * BW;
-    if (isA(i)) y = BASE + heights[k];
-    else if (isX(i)) { x = lerp(-3.7, 3.7, Math.random()); y = BASE - 0.12; z = 0; }
-    else y = BASE + Math.random() * heights[k];
-    bars.set([x, y, z], i * 3);
+  function flowScatter(t) {
+    const drift = t * 0.22;
+    for (let i = nA + nX; i < N; i++) {
+      const x = ((((sBaseX[i] + 3.2 + drift) % 6.4) + 6.4) % 6.4) - 3.2;
+      scatter[i * 3] = x;
+      scatter[i * 3 + 1] = clamp(SLOPE * x + sResid[i] + Math.sin(t * 0.8 + i) * 0.04, -2.1, 2.2);
+    }
   }
+
+  // 2. Live candlestick chart (price moving up and down over time)
+  const bars = new Float32Array(N * 3);
+  const K = 14, CX0 = -3.1, CX1 = 3.3, CW = (CX1 - CX0) / (K - 1), BODY = 0.3;
+  const cK = new Uint8Array(N), cU = new Float32Array(N), cW = new Float32Array(N), cZ = new Float32Array(N);
+  const candleUp = new Uint8Array(K);
+  for (let i = 0; i < N; i++) {
+    cK[i] = i % K;
+    cU[i] = Math.random();
+    cW[i] = isA(i) ? randn() * 0.01 : Math.random() - 0.5;
+    cZ[i] = isA(i) ? 0 : (Math.random() - 0.5) * BODY * 0.6;
+    if (isX(i)) { // axes
+      const j = i - nA;
+      const x = j % 2 === 0 ? lerp(-3.6, 3.7, Math.random()) : -3.6;
+      const y = j % 2 === 0 ? -2.3 : lerp(-2.3, 2.4, Math.random());
+      bars.set([x, y, 0], i * 3);
+    }
+  }
+  const price = (x, t) => 0.1 + 0.3 * x + 0.55 * Math.sin(0.85 * x + t * 0.55) + 0.28 * Math.sin(2.1 * x - t * 0.9) + 0.12 * Math.sin(5.3 * x + t * 1.7);
+  const o = new Float32Array(K), c = new Float32Array(K), hi = new Float32Array(K), lo = new Float32Array(K);
+  function moveCandles(t) {
+    for (let k = 0; k < K; k++) {
+      const cx = CX0 + k * CW;
+      o[k] = price(cx - CW * 0.45, t); c[k] = price(cx + CW * 0.45, t);
+      hi[k] = Math.max(o[k], c[k]) + 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(k * 1.9 + t * 1.1));
+      lo[k] = Math.min(o[k], c[k]) - 0.1 - 0.2 * (0.5 + 0.5 * Math.sin(k * 2.7 - t * 0.9));
+      candleUp[k] = c[k] >= o[k] ? 1 : 0;
+    }
+    for (let i = 0; i < N; i++) {
+      if (isX(i)) continue;
+      const k = cK[i], cx = CX0 + k * CW;
+      let x, y;
+      if (isA(i)) { x = cx + cW[i]; y = lerp(lo[k], hi[k], cU[i]); } // wick
+      else {
+        const b0 = Math.min(o[k], c[k]), b1 = Math.max(Math.max(o[k], c[k]), b0 + 0.05);
+        x = cx + cW[i] * BODY; y = lerp(b0, b1, cU[i]);
+      }
+      bars[i * 3] = x; bars[i * 3 + 1] = y; bars[i * 3 + 2] = cZ[i];
+    }
+  }
+  moveCandles(0);
 
   // 3. Focal point with orbit halos
   const focal = new Float32Array(N * 3);
@@ -141,10 +180,69 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
   const tmp = new THREE.Color();
   for (let i = 0; i < N; i++) {
     if (isA(i)) { tmp.copy(cSaffron).offsetHSL((Math.random() - 0.5) * 0.03, 0, (Math.random() - 0.5) * 0.1); sizes[i] = 1.35; }
-    else if (isX(i)) { tmp.copy(cDim).multiplyScalar(0.7); sizes[i] = 0.75; }
+    else if (isX(i)) { tmp.copy(cDim).multiplyScalar(0.7); sizes[i] = 0.85; }
     else { tmp.copy(cBlue).lerp(cCyan, Math.random() * 0.8); sizes[i] = 0.55 + Math.random() * 0.65; }
     colors.set([tmp.r, tmp.g, tmp.b], i * 3);
     delays[i] = Math.random() * 0.35;
+  }
+
+  const baseColors = new Float32Array(colors);
+  const upCol = new THREE.Color("#7ee0ff"), downCol = new THREE.Color("#ff9f43");
+  const axisCol = new THREE.Color("#c8d7ff");
+  let lastTint = 0;
+  function tintStages(amt, axisAmt) {
+    // candles take an up (cyan) or down (saffron) colour while the chart is on screen,
+    // and the x / y axes brighten for the two charts
+    if (amt < 0.001 && axisAmt < 0.001 && lastTint < 0.001) return;
+    lastTint = amt + axisAmt;
+    const m = amt * 0.9, ma = axisAmt * 0.85;
+    for (let i = 0; i < N; i++) {
+      const i3 = i * 3;
+      if (isX(i)) {
+        colors[i3] = baseColors[i3] + (axisCol.r - baseColors[i3]) * ma;
+        colors[i3 + 1] = baseColors[i3 + 1] + (axisCol.g - baseColors[i3 + 1]) * ma;
+        colors[i3 + 2] = baseColors[i3 + 2] + (axisCol.b - baseColors[i3 + 2]) * ma;
+        continue;
+      }
+      const tc = candleUp[cK[i]] ? upCol : downCol;
+      colors[i3] = baseColors[i3] + (tc.r - baseColors[i3]) * m;
+      colors[i3 + 1] = baseColors[i3 + 1] + (tc.g - baseColors[i3 + 1]) * m;
+      colors[i3 + 2] = baseColors[i3 + 2] + (tc.b - baseColors[i3 + 2]) * m;
+    }
+    geo.attributes.aColor.needsUpdate = true;
+  }
+
+  // axis labels for the two charts (HTML, placed over the 3D axes, behind the page content)
+  const axisLayer = document.createElement("div");
+  axisLayer.className = "axis-labels";
+  axisLayer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(axisLayer);
+  const AXES = [
+    { stage: 1, text: "Time & effort →", at: [3.4, -2.5], align: "right" },
+    { stage: 1, text: "Results ↑", at: [-3.4, 2.62], align: "left" },
+    { stage: 2, text: "Time →", at: [3.7, -2.55], align: "right" },
+    { stage: 2, text: "Price ↑", at: [-3.6, 2.72], align: "left" },
+  ].map((a) => {
+    const el = document.createElement("span");
+    el.className = "axis-label";
+    el.textContent = a.text;
+    axisLayer.appendChild(el);
+    return { ...a, el, v: new THREE.Vector3() };
+  });
+  function updateAxes() {
+    root.updateMatrixWorld();
+    for (const a of AXES) {
+      const amt = clamp(1 - Math.abs(p - a.stage) * 1.8, 0, 1);
+      a.el.style.opacity = (amt * 0.85).toFixed(3);
+      if (amt <= 0) continue;
+      a.v.set(a.at[0], a.at[1], 0).applyMatrix4(root.matrixWorld).project(camera);
+      let sx = (a.v.x * 0.5 + 0.5) * W;
+      const sy = (-a.v.y * 0.5 + 0.5) * H;
+      const wpx = a.el.offsetWidth;
+      if (a.align === "right") sx = Math.min(sx, W - 12) - wpx;
+      else sx = Math.max(sx, 12);
+      a.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+    }
   }
 
   const geo = new THREE.BufferGeometry();
@@ -223,17 +321,151 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     arcs.push({ line, curve, pulse, offset: from === "hyderabad" ? 0.45 : 0 });
   }
 
+  // ---------- map hints: India and the EU as faint constellations on the globe ----------
+  // Rough [lon, lat] outlines: a hint of the shapes, not a precise map.
+  const REGIONS = [
+    { color: "#ff9f43", fill: 150, pts: [ // India
+      [68.2, 23.7], [70.0, 20.9], [72.6, 22.2], [72.9, 19.0], [73.8, 15.5], [74.8, 12.9], [76.3, 9.9], [77.5, 8.1],
+      [78.2, 8.9], [79.8, 10.3], [80.3, 13.1], [80.1, 15.5], [82.3, 16.6], [84.9, 19.3], [86.8, 20.6], [89.0, 21.9],
+      [88.8, 24.3], [88.9, 26.3], [89.8, 26.0], [92.0, 25.2], [92.5, 23.5], [92.6, 21.9], [94.2, 23.9], [95.2, 26.0],
+      [97.2, 27.9], [96.0, 29.3], [94.0, 28.9], [92.0, 27.8], [89.8, 26.8], [88.1, 26.6], [85.0, 26.6], [83.0, 27.4],
+      [80.1, 28.8], [81.0, 30.2], [79.0, 31.3], [78.8, 32.8], [79.5, 35.0], [77.8, 35.6], [74.6, 37.0], [73.5, 34.5],
+      [74.3, 32.5], [74.6, 31.0], [71.0, 28.0], [70.0, 27.5], [69.5, 26.0], [70.5, 25.0],
+    ] },
+    { color: "#7ea6ff", fill: 240, pts: [ // EU mainland
+      [-9.3, 43.0], [-8.9, 37.0], [-6.0, 36.2], [-2.0, 36.7], [0.2, 38.8], [3.2, 41.9], [3.1, 43.1], [6.5, 43.1],
+      [8.9, 44.4], [10.5, 43.0], [12.3, 41.7], [15.6, 40.1], [15.7, 38.0], [16.6, 38.4], [17.1, 39.4], [16.5, 40.4],
+      [18.5, 40.1], [16.0, 41.9], [13.6, 43.6], [12.3, 45.3], [13.7, 45.6], [15.0, 45.2], [16.5, 43.5], [18.5, 42.5],
+      [19.4, 44.9], [22.7, 44.2], [22.4, 42.3], [21.0, 40.9], [20.0, 39.6], [21.6, 36.8], [23.0, 36.5], [24.0, 38.0],
+      [22.9, 40.4], [26.0, 40.8], [28.0, 41.9], [28.6, 43.7], [29.7, 45.2], [28.2, 45.5], [26.6, 48.2], [22.6, 49.1],
+      [24.1, 50.8], [23.6, 52.6], [23.5, 53.9], [26.6, 55.6], [28.2, 56.1], [27.4, 57.6], [28.0, 59.4], [23.5, 59.2],
+      [21.6, 57.5], [21.0, 56.0], [21.1, 55.2], [18.5, 54.7], [14.2, 53.9], [12.0, 54.2], [10.0, 54.8], [8.6, 57.1],
+      [8.1, 55.5], [8.6, 53.9], [7.0, 53.5], [4.8, 52.9], [3.4, 51.4], [1.6, 50.9], [-1.6, 49.6], [-4.7, 48.4],
+      [-1.2, 46.2], [-1.8, 43.4], [-3.8, 43.5], [-8.0, 43.7],
+    ] },
+    { color: "#7ea6ff", fill: 90, pts: [ // Sweden + Finland
+      [13.0, 55.4], [14.3, 55.6], [16.4, 56.6], [16.6, 57.9], [18.9, 59.9], [17.2, 61.0], [17.6, 62.6], [21.2, 64.5],
+      [22.3, 65.8], [25.4, 65.0], [21.5, 62.9], [21.4, 61.0], [22.9, 59.9], [25.4, 60.3], [27.9, 60.6], [29.7, 61.5],
+      [31.5, 62.9], [29.9, 67.6], [28.9, 69.0], [27.0, 70.0], [21.0, 69.0], [18.0, 68.5], [14.5, 65.5], [12.2, 63.6],
+      [12.5, 61.0], [11.9, 59.3], [11.2, 58.9], [11.9, 57.7], [12.6, 56.0],
+    ] },
+    { color: "#7ea6ff", fill: 14, pts: [ // Ireland
+      [-6.4, 52.2], [-6.0, 53.3], [-6.3, 54.0], [-7.3, 54.1], [-8.3, 55.2], [-10.0, 54.2], [-9.9, 53.4], [-10.3, 51.8],
+      [-9.4, 51.5], [-8.2, 51.8],
+    ] },
+  ];
+  const inside = (lon, lat, poly) => {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+  const mapGroup = new THREE.Group();
+  globeExtras.add(mapGroup);
+  // globe centre in view space: the map fades out on the side facing away from the camera
+  const mapCenter = { value: new THREE.Vector3() };
+  const mapLineMats = [];
+  const mapPos = [], mapCol = [], mapSize = [];
+  for (const reg of REGIONS) {
+    const col = new THREE.Color(reg.color);
+    const P = reg.pts;
+    // constellation outline: thin line through the outline "stars"
+    const linePts = [];
+    for (let i = 0; i < P.length; i++) {
+      const [a0, a1] = P[i], [b0, b1] = P[(i + 1) % P.length];
+      for (let s = 0; s < 3; s++) linePts.push(latLon(lerp(a1, b1, s / 3), lerp(a0, b0, s / 3), GLOBE_R * 1.012));
+    }
+    const lm = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: col }, uOpacity: { value: 0.3 }, uCenter: mapCenter },
+      vertexShader: /* glsl */ `
+        uniform vec3 uCenter;
+        varying float vFace;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          vFace = smoothstep(0.0, 0.3, dot(normalize(mv.xyz - uCenter), normalize(-mv.xyz)));
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying float vFace;
+        void main() { gl_FragColor = vec4(uColor, uOpacity * vFace); }`,
+    });
+    const loop = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(linePts), lm);
+    loop.renderOrder = 2;
+    mapGroup.add(loop);
+    mapLineMats.push(lm);
+    // outline stars (every other vertex, brighter)
+    P.forEach(([lon, lat], i) => {
+      if (i % 2) return;
+      mapPos.push(...latLon(lat, lon, GLOBE_R * 1.014).toArray());
+      mapCol.push(col.r, col.g, col.b);
+      mapSize.push(1.5);
+    });
+    // sparse fill so the shape reads as land
+    let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    for (const [lon, lat] of P) { minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon); minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat); }
+    let placed = 0, guard = 0;
+    while (placed < reg.fill && guard++ < reg.fill * 40) {
+      const lon = lerp(minLon, maxLon, Math.random()), lat = lerp(minLat, maxLat, Math.random());
+      if (!inside(lon, lat, P)) continue;
+      mapPos.push(...latLon(lat, lon, GLOBE_R * 1.008).toArray());
+      mapCol.push(col.r * 0.8, col.g * 0.8, col.b * 0.8);
+      mapSize.push(0.55 + Math.random() * 0.4);
+      placed++;
+    }
+  }
+  const mapGeo = new THREE.BufferGeometry();
+  mapGeo.setAttribute("position", new THREE.Float32BufferAttribute(mapPos, 3));
+  mapGeo.setAttribute("aColor", new THREE.Float32BufferAttribute(mapCol, 3));
+  mapGeo.setAttribute("aSize", new THREE.Float32BufferAttribute(mapSize, 1));
+  const mapMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uSize: mat.uniforms.uSize, uPR: mat.uniforms.uPR, uTime: mat.uniforms.uTime, uOpacity: { value: 1 }, uCenter: mapCenter },
+    vertexShader: /* glsl */ `
+      attribute vec3 aColor;
+      attribute float aSize;
+      uniform float uSize, uPR, uTime;
+      uniform vec3 uCenter;
+      varying vec3 vColor;
+      varying float vFace;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        vFace = smoothstep(0.0, 0.3, dot(normalize(mv.xyz - uCenter), normalize(-mv.xyz)));
+        float tw = 0.75 + 0.25 * sin(uTime * 1.7 + position.x * 3.1 + position.y * 2.3);
+        gl_PointSize = uSize * aSize * uPR * tw * (9.0 / -mv.z);
+        vColor = aColor;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vFace;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.0, d);
+        gl_FragColor = vec4(vColor, a * a * uOpacity * vFace);
+      }`,
+  });
+  const mapPoints = new THREE.Points(mapGeo, mapMat);
+  mapPoints.renderOrder = 2;
+  mapGroup.add(mapPoints);
+
   // ---------- stage layout ----------
   const layout = mobile
-    ? { x: [0, 0, 0, 0], y: [1.35, 0, -0.2, 0], s: [0.62, 0.52, 0.5, 0.72], o: [0.8, 0.45, 0.4, 1] }
-    : { x: [2.55, 0.9, 0, 0], y: [0, 0, -0.2, 0], s: [1, 0.95, 1, 1], o: [1, 0.5, 0.42, 1] };
+    ? { x: [0, 0, 0, 0], y: [1.35, 0, -0.1, 0], s: [0.62, 0.5, 0.48, 0.72], o: [0.8, 0.55, 0.55, 1] }
+    : { x: [2.55, 0.9, 0, 0], y: [0, 0, -0.1, 0], s: [1, 0.95, 0.95, 1], o: [1, 0.62, 0.62, 1] };
   const stageVal = (arr, p) => {
     const i = Math.min(Math.floor(p), arr.length - 2);
     return lerp(arr[i], arr[i + 1], smooth(clamp(p - i, 0, 1)));
   };
 
   // ---------- state ----------
-  let targetP = 0, p = 0, spin = 0;
+  // start with Europe and India facing the visitor (the globe sits right of the camera, so aim slightly left)
+  let targetP = 0, p = 0, spin = mobile ? 2.5 : 2.7;
   let mx = 0, my = 0, tmx = 0, tmy = 0;
   let running = true;
   let last = performance.now();
@@ -273,6 +505,10 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     const cs = Math.cos(spin), sn = Math.sin(spin);
     const A = shapes[seg], B = shapes[seg + 1];
     const t = now * 0.001;
+    if (!reduced) {
+      if (p > 0.02 && p < 2.1) flowScatter(t);
+      if (p > 1.02) moveCandles(t);
+    }
 
     for (let i = 0; i < N; i++) {
       const i3 = i * 3;
@@ -300,6 +536,10 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     globeExtras.rotation.y = -spin;
     globeExtras.visible = globeAmt > 0.01;
     markerMat.opacity = globeAmt;
+    const breathe = reduced ? 1 : 0.8 + 0.2 * Math.sin(t * 1.3);
+    mapLineMats.forEach((m) => (m.uniforms.uOpacity.value = 0.5 * globeAmt * breathe));
+    mapCenter.value.setFromMatrixPosition(mapGroup.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    mapMat.uniforms.uOpacity.value = 0.9 * globeAmt;
     arcs.forEach((a) => {
       const k = reduced ? 1 : ((t * 0.35 + a.offset) % 1.3) / 1.0;
       const drawn = clamp(k, 0, 1);
@@ -325,7 +565,9 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     mat.uniforms.uOpacity.value = stageVal(layout.o, p);
     mat.uniforms.uTime.value = reduced ? 0 : t;
 
+    tintStages(clamp(1 - Math.abs(p - 2) * 1.5, 0, 1), clamp((p - 0.4) * 1.6, 0, 1) * clamp((2.6 - p) * 1.6, 0, 1));
     updateLabels(globeAmt);
+    updateAxes();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
