@@ -174,6 +174,23 @@ function initWorkCarousel() {
 }
 initWorkCarousel();
 
+/* ---------------- Side project: snapshot tabs (ALL / RISK / VAR / CORR) ---------------- */
+(function initShots() {
+  const img = $("#shot-img"), link = $("#shot-link");
+  const tabs = $$(".shot-tabs button");
+  if (!img || !tabs.length) return;
+  tabs.forEach((b) => b.addEventListener("click", () => {
+    if (b.classList.contains("active")) return;
+    tabs.forEach((t) => t.classList.toggle("active", t === b));
+    const src = b.dataset.shot;
+    const pre = new Image();
+    pre.src = src;
+    img.classList.add("swapping");
+    const show = () => { img.src = src; img.alt = b.dataset.alt; link.href = src; img.classList.remove("swapping"); };
+    pre.decode ? pre.decode().then(show, show) : (pre.onload = show);
+  }));
+})();
+
 /* ---------------- Clock & year ---------------- */
 const clockFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const tick = () => ($("#clock").textContent = clockFmt.format(new Date()));

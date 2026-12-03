@@ -371,6 +371,40 @@ main, .nav { position: relative; z-index: 2; }
 .case-cta::before { display: none; }
 
 
+/* ============ Side project: M-O Terminal ============ */
+.project-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.shot-window {
+  border-radius: 16px; overflow: hidden; background: #0b0d12; border: 1px solid var(--line-2);
+  box-shadow: 0 40px 90px -30px rgba(255,159,67,.35), 0 0 0 1px rgba(255,159,67,.08);
+}
+.shot-bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: .7rem; color: var(--faint); }
+.shot-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.shot-bar i:first-child { background: rgba(255,159,67,.75); }
+.shot-bar span { margin-left: 10px; letter-spacing: .06em; }
+.shot-view { display: block; aspect-ratio: 1680 / 1000; background: #0b0d12; }
+.shot-view img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity .25s; }
+.shot-view img.swapping { opacity: 0; }
+.shot-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: .78rem; }
+.shot-prompt, .shot-go { color: var(--saffron); }
+.shot-go { color: var(--faint); margin-left: 4px; }
+.shot-tabs button {
+  font: inherit; letter-spacing: .08em; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  color: var(--muted); background: rgba(255,255,255,.03); border: 1px solid var(--line-2);
+  transition: color .25s, border-color .25s, background .25s;
+}
+.shot-tabs button:hover { color: var(--text); border-color: rgba(255,159,67,.5); }
+.shot-tabs button.active { color: #1a0d02; background: var(--saffron); border-color: var(--saffron); }
+.shot-tabs button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 3px; }
+.project-body { display: flex; flex-direction: column; gap: 16px; }
+.project-tag { display: inline-flex; align-items: center; gap: 10px; font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--saffron); }
+.project-body h3 { font: 700 clamp(2rem, 3.6vw, 3rem)/1 var(--display); letter-spacing: -.03em; }
+.project-lead { color: #c7cdd9; font-size: 1.05rem; }
+.project-codes { display: flex; flex-wrap: wrap; gap: 8px; font-size: .78rem; }
+.project-codes li { padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,159,67,.35); color: var(--saffron); background: rgba(255,159,67,.06); letter-spacing: .08em; }
+.project-note { color: var(--muted); font-size: .92rem; }
+.project-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.project-disclaimer { font-size: .68rem; color: var(--faint); letter-spacing: .06em; }
+
 /* ============ Experience ============ */
 .timeline { position: relative; padding-left: clamp(28px, 4vw, 48px); }
 .tl-line { position: absolute; left: 0; top: 6px; bottom: 0; width: 1px; background: var(--line); }
@@ -559,6 +593,7 @@ main, .nav { position: relative; z-index: 2; }
   .scroll-cue { display: none; }
   .about-grid { grid-template-columns: 1fr; }
   .hobby-grid { grid-template-columns: 1fr; }
+  .project-grid { grid-template-columns: 1fr; }
   .chess-stage, .pitch-stage { height: 320px; }
   .about-side { position: static; max-width: 420px; }
   .portrait-card { max-width: 260px; }
