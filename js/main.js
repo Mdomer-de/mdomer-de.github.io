@@ -1,5 +1,5 @@
-import { createConstellation } from "./constellation.js?v=20261204e";
-import { initHobbies } from "./hobbies.js?v=20261204e";
+import { createConstellation } from "./constellation.js?v=20261206a";
+import { initHobbies } from "./hobbies.js?v=20261206a";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -29,7 +29,7 @@ $$("[data-portrait]").forEach((el) => {
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
 let datafield = null;
-import("./datafield.js?v=20261204e")
+import("./datafield.js?v=20261206a")
   .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
@@ -37,7 +37,7 @@ import("./datafield.js?v=20261204e")
 let universe = null;
 const labels = {};
 $$(".city-label").forEach((el) => (labels[el.dataset.city] = el));
-import("./universe.js?v=20261204e")
+import("./universe.js?v=20261206a")
   .then((m) => {
     try { universe = m.createUniverse($("#universe"), { reduced, labels }); }
     catch (e) { console.warn("WebGL unavailable", e); document.body.classList.add("no-webgl"); }
@@ -245,9 +245,13 @@ function splitWords(el) {
 function startScramble(el, words) {
   const glyphs = "!<>-_\\/[]{}=+*^?#01%$";
   let idx = 0;
+  // the slot is exactly as wide as the word on show (mono font, so 1ch = 1 letter):
+  // it widens before a longer word scrambles in and narrows once a shorter word has settled
+  el.style.width = `${el.textContent.length}ch`;
   const to = (next) => {
     const from = el.textContent;
     const len = Math.max(from.length, next.length);
+    el.style.width = `${len}ch`;
     const q = [];
     for (let i = 0; i < len; i++) {
       const start = Math.floor(Math.random() * 18);
@@ -263,6 +267,7 @@ function startScramble(el, words) {
       }
       el.innerHTML = out;
       if (done < q.length) { frame++; requestAnimationFrame(step); }
+      else el.style.width = `${next.length}ch`;
     };
     step();
   };
