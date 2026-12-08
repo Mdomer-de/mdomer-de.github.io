@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261208a" />
+  <link rel="stylesheet" href="styles.css?v=20261208b" />
   <script>document.documentElement.classList.add("js");</script>
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -58,6 +58,19 @@
   <div class="cursor-dot" aria-hidden="true"></div>
   <div class="cursor-ring" aria-hidden="true"></div>
   <div class="scroll-progress" aria-hidden="true"><i></i></div>
+
+  <!-- Constellation rail: one dot per section, linked as you pass them (desktop) -->
+  <nav class="rail" aria-label="Page sections">
+    <svg class="rail-lines" aria-hidden="true"></svg>
+    <a class="rail-dot" href="#top" aria-label="Intro"><span aria-hidden="true">Intro</span></a>
+    <a class="rail-dot" href="#about" aria-label="About"><span aria-hidden="true">About</span></a>
+    <a class="rail-dot" href="#skills" aria-label="Skill network"><span aria-hidden="true">Skill network</span></a>
+    <a class="rail-dot" href="#work" aria-label="Selected work"><span aria-hidden="true">Selected work</span></a>
+    <a class="rail-dot" href="#terminal" aria-label="Side project"><span aria-hidden="true">Side project</span></a>
+    <a class="rail-dot" href="#experience" aria-label="Experience"><span aria-hidden="true">Experience</span></a>
+    <a class="rail-dot" href="#hobbies" aria-label="Off the clock"><span aria-hidden="true">Off the clock</span></a>
+    <a class="rail-dot" href="#contact" aria-label="Let's talk"><span aria-hidden="true">Let's talk</span></a>
+  </nav>
 
   <header class="nav">
     <a href="#top" class="logo" data-magnetic>MO<span>.</span></a>
@@ -444,7 +457,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script type="module" src="js/main.js?v=20261208a"></script>
+  <script type="module" src="js/main.js?v=20261208b"></script>
   <!-- Privacy-friendly visitor stats (no cookies): https://mdomer-de.goatcounter.com -->
   <script data-goatcounter="https://mdomer-de.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

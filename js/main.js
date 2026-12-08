@@ -1,5 +1,5 @@
-import { createConstellation } from "./constellation.js?v=20261208a";
-import { initHobbies } from "./hobbies.js?v=20261208a";
+import { createConstellation } from "./constellation.js?v=20261208b";
+import { initHobbies } from "./hobbies.js?v=20261208b";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -29,7 +29,7 @@ $$("[data-portrait]").forEach((el) => {
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
 let datafield = null;
-import("./datafield.js?v=20261208a")
+import("./datafield.js?v=20261208b")
   .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
@@ -37,7 +37,7 @@ import("./datafield.js?v=20261208a")
 let universe = null;
 const labels = {};
 $$(".city-label").forEach((el) => (labels[el.dataset.city] = el));
-import("./universe.js?v=20261208a")
+import("./universe.js?v=20261208b")
   .then((m) => {
     try { universe = m.createUniverse($("#universe"), { reduced, labels }); }
     catch (e) { console.warn("WebGL unavailable", e); document.body.classList.add("no-webgl"); }
@@ -54,6 +54,60 @@ function stageProgress() {
   });
   return p;
 }
+
+/* ---------------- Constellation rail: section dots that link up as you scroll ---------------- */
+function initRail() {
+  const rail = $(".rail");
+  if (!rail) return;
+  const dots = $$(".rail-dot", rail);
+  const secs = dots.map((d) => $(d.getAttribute("href")));
+  if (secs.some((s) => !s)) return;
+  const GAP = 260 / (dots.length - 1), CX = 20;
+  const XS = [0, 4, -3, 3, -4, 2, -2, 3];
+  const pts = dots.map((d, i) => ({ x: CX + (XS[i] || 0), y: i * GAP }));
+  dots.forEach((d, i) => { d.style.left = `${pts[i].x}px`; d.style.top = `${pts[i].y}px`; });
+  const svg = $(".rail-lines", rail), NS = "http://www.w3.org/2000/svg";
+  const lit = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    for (const cls of ["base", "lit"]) {
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("class", cls);
+      l.setAttribute("x1", a.x); l.setAttribute("y1", a.y); l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+      if (cls === "lit") { l.style.strokeDasharray = len; l.style.strokeDashoffset = len; lit.push({ l, len }); }
+      svg.appendChild(l);
+    }
+  }
+  let cur = -1, flashT = 0, queued = false;
+  const update = () => {
+    queued = false;
+    const line = scrollY + innerHeight * 0.4;
+    const tops = secs.map((s) => s.getBoundingClientRect().top + scrollY);
+    const atEnd = scrollY >= document.documentElement.scrollHeight - innerHeight - 2;
+    let c = 0;
+    tops.forEach((t, i) => { if (line >= t) c = i; });
+    if (atEnd) c = secs.length - 1;
+    const part = c < secs.length - 1 ? Math.min(1, Math.max(0, (line - tops[c]) / (tops[c + 1] - tops[c]))) : 0;
+    lit.forEach((s, i) => { const f = i < c ? 1 : i === c ? part : 0; s.l.style.strokeDashoffset = s.len * (1 - f); });
+    if (c !== cur) {
+      dots.forEach((d, i) => { d.classList.toggle("on", i === c); d.classList.toggle("past", i < c); });
+      if (cur !== -1) { // briefly show the new section's name
+        dots.forEach((d) => d.classList.remove("flash"));
+        dots[c].classList.add("flash");
+        clearTimeout(flashT); flashT = setTimeout(() => dots[c].classList.remove("flash"), 1400);
+      }
+      dots.forEach((d, i) => (i === c ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")));
+      cur = c;
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
+  update();
+  setTimeout(update, 1500); // layout settles after fonts and the preloader
+}
+initRail();
 
 /* ---------------- Skills constellation ---------------- */
 createConstellation($("#constellation"), $("#skill-detail"), { reduced });

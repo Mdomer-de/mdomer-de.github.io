@@ -123,6 +123,35 @@ main, .nav { position: relative; z-index: 2; }
 .scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 60; }
 .scroll-progress i { display: block; height: 100%; background: var(--grad); transform-origin: left; transform: scaleX(0); }
 
+/* ============ Constellation rail (desktop scroll indicator) ============ */
+.rail { position: fixed; right: 14px; top: 50%; width: 40px; height: 260px; transform: translateY(-50%); z-index: 40; pointer-events: none; }
+.rail-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rail-lines line { stroke-linecap: round; }
+.rail-lines .base { stroke: #20263a; stroke-width: 1; }
+.rail-lines .lit { stroke: #7ea6ff; stroke-width: 1.3; transition: stroke-dashoffset .25s linear; }
+.rail-dot { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: auto; border-radius: 50%; }
+.rail-dot::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #3a4256; transition: background .35s, transform .35s var(--ease), box-shadow .35s;
+}
+.rail-dot.past::before { background: #7ea6ff; }
+.rail-dot.on::before { background: var(--saffron); transform: scale(1.6); box-shadow: 0 0 0 3px rgba(255,159,67,.16), 0 0 10px rgba(255,159,67,.55); }
+.rail-dot:hover::before { transform: scale(1.6); }
+.rail-dot span {
+  position: absolute; right: 26px; top: 50%; transform: translate(6px, -50%); white-space: nowrap; pointer-events: none;
+  font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ffd2a6;
+  padding: 5px 8px; border: 1px solid rgba(255,159,67,.3); border-radius: 6px; background: rgba(5,6,10,.78); backdrop-filter: blur(6px);
+  opacity: 0; transition: opacity .3s, transform .3s var(--ease);
+}
+.rail-dot:hover span, .rail-dot:focus-visible span, .rail-dot.flash span { opacity: 1; transform: translate(0, -50%); }
+.rail-dot:focus-visible { outline: 1px solid var(--saffron); outline-offset: 2px; }
+/* Desktop: the rail replaces the browser scrollbar (scrolling itself is unchanged) */
+@media (min-width: 901px) {
+  html.js { scrollbar-width: none; }
+  html.js::-webkit-scrollbar { width: 0; height: 0; display: none; }
+}
+@media (max-width: 900px) { .rail { display: none; } }
+
 /* ============ Nav ============ */
 .nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 50;
