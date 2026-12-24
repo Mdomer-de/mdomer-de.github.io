@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261208b" />
+  <link rel="stylesheet" href="styles.css?v=20261224a" />
   <script>document.documentElement.classList.add("js");</script>
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -51,7 +51,6 @@
   <div class="city-labels" aria-hidden="true">
     <div class="city-label" data-city="hamburg"><i></i><span>Hamburg</span></div>
     <div class="city-label" data-city="bangalore"><i></i><span>Bangalore</span></div>
-    <div class="city-label" data-city="hyderabad"><i></i><span>Hyderabad</span></div>
   </div>
 
   <!-- cursor + chrome -->
@@ -266,27 +265,30 @@
         <div class="project-shots" data-reveal>
           <figure class="shot-window">
             <div class="shot-bar mono" aria-hidden="true"><i></i><i></i><i></i><span>mo-terminal.vercel.app</span></div>
-            <a class="shot-view" id="shot-link" href="assets/terminal/full.jpg" target="_blank" rel="noopener">
-              <img id="shot-img" src="assets/terminal/full.jpg" width="1680" height="1000" loading="lazy" alt="M-O Terminal v0.1: four panels showing risk overview, value at risk, rolling metrics and correlation" />
+            <a class="shot-view" id="shot-link" href="assets/terminal/v05-terminal.jpg" target="_blank" rel="noopener">
+              <img id="shot-img" src="assets/terminal/v05-terminal.jpg" width="1680" height="1000" loading="lazy" alt="M-O Terminal v0.5: four panels showing risk overview, value at risk, rolling metrics and correlation" />
             </a>
           </figure>
           <div class="shot-tabs mono" role="group" aria-label="Choose a snapshot">
             <span class="shot-prompt" aria-hidden="true">&gt;</span>
-            <button type="button" class="active" data-shot="assets/terminal/full.jpg" data-alt="M-O Terminal v0.1: four panels showing risk overview, value at risk, rolling metrics and correlation">ALL</button>
-            <button type="button" data-shot="assets/terminal/risk.jpg" data-alt="RISK panel: KPI strip, performance against the benchmark and per-holding risk">RISK</button>
-            <button type="button" data-shot="assets/terminal/var.jpg" data-alt="VAR panel: return distribution and VaR / CVaR by method">VAR</button>
-            <button type="button" data-shot="assets/terminal/corr.jpg" data-alt="CORR panel: correlation heatmap of the holdings">CORR</button>
+            <button type="button" class="active" data-shot="assets/terminal/v05-terminal.jpg" data-alt="M-O Terminal v0.5: four panels showing risk overview, value at risk, rolling metrics and correlation">TERMINAL</button>
+            <button type="button" data-shot="assets/terminal/v05-portfolio.jpg" data-alt="Portfolio page: value since January 2022 against world stocks, allocation by sector and the holdings table">PORTFOLIO</button>
+            <button type="button" data-shot="assets/terminal/v05-what-if.jpg" data-alt="What-if page: a lump sum and a monthly savings plan against the same plan in world stocks">WHAT-IF</button>
+            <button type="button" data-shot="assets/terminal/v05-stress-test.jpg" data-alt="Stress test page: the example portfolio through the 2008, COVID and 2022 crises, with the loss of every holding">STRESS TEST</button>
+            <button type="button" data-shot="assets/terminal/v05-news.jpg" data-alt="News page: how the example portfolio did during six big news stories, with key dates and the move of every holding">NEWS</button>
+            <button type="button" data-shot="assets/terminal/v05-risk-drivers.jpg" data-alt="Risk drivers page: each holding's share of the money next to its share of the risk">RISK DRIVERS</button>
             <span class="shot-go" aria-hidden="true">&lt;GO&gt;</span>
           </div>
         </div>
         <div class="project-body" data-reveal>
-          <p class="project-tag mono"><span class="pulse"></span> v0.1 · Nov 2026 · open source</p>
+          <p class="project-tag mono"><span class="pulse"></span> v0.5 · Dec 2026 · public on GitHub</p>
           <h3>M-O Terminal</h3>
-          <p class="project-lead">A portfolio risk and analytics terminal. Type a function code, press Enter, and get risk, value at risk, drawdowns, rolling metrics and correlation for a portfolio, computed in EUR.</p>
-          <ul class="project-codes mono" aria-label="Function codes in v0.1">
-            <li>RISK</li><li>VAR</li><li>DD</li><li>ROLL</li><li>CORR</li><li>DATA</li>
+          <p class="project-lead">A portfolio risk and analytics terminal, now with a website that explains it in plain language. Type a function code, press Enter, and see what a portfolio earned, what it risks and what drives it, computed in EUR.</p>
+          <ul class="project-codes mono" aria-label="Function codes in v0.5">
+            <li>RISK</li><li>VAR</li><li>DD</li><li>ROLL</li><li>CORR</li><li>PAIR</li><li>PORT</li><li>WHIF</li><li>STRS</li><li>NEWS</li><li>FCTR</li><li>DATA</li>
           </ul>
-          <p class="project-note">Designed and directed by me, written entirely with Claude Code. I own the finance logic and the product decisions; v0.1 is the first release, with stress testing and factor models next.</p>
+          <p class="project-note"><strong>New since v0.1:</strong> stress tests through 2008, COVID and 2022, savings-plan what-ifs, risk drivers with eight market forces, and a News page showing how the portfolio did during six big news stories.</p>
+          <p class="project-note">Designed and directed by me, written entirely with Claude Code. I own the finance logic and the product decisions. Portfolio optimisation and backtesting come next.</p>
           <div class="project-links">
             <a class="btn btn-primary" href="https://mo-terminal.vercel.app" target="_blank" rel="noopener" data-magnetic><span>Open the terminal ↗</span></a>
             <a class="btn btn-ghost" href="https://github.com/Mdomer-de/mo-terminal" target="_blank" rel="noopener" data-magnetic><span>Source code ↗</span></a>
@@ -457,7 +459,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script type="module" src="js/main.js?v=20261208b"></script>
+  <script type="module" src="js/main.js?v=20261224a"></script>
   <!-- Privacy-friendly visitor stats (no cookies): https://mdomer-de.goatcounter.com -->
   <script data-goatcounter="https://mdomer-de.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

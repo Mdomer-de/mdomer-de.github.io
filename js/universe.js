@@ -23,7 +23,6 @@ function latLon(lat, lon, r = GLOBE_R) {
 const CITIES = {
   hamburg: { lat: 53.55, lon: 9.99 },
   bangalore: { lat: 12.97, lon: 77.59 },
-  hyderabad: { lat: 17.38, lon: 78.48 },
 };
 
 export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
@@ -372,7 +371,7 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
   }
 
   const arcs = [];
-  for (const from of ["bangalore", "hyderabad"]) {
+  for (const from of ["bangalore"]) {
     const a = cityVec[from], b = cityVec.hamburg;
     const mid = a.clone().add(b).normalize().multiplyScalar(GLOBE_R * 1.55);
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
@@ -382,7 +381,7 @@ export function createUniverse(canvas, { reduced = false, labels = {} } = {}) {
     globeExtras.add(line);
     const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
     globeExtras.add(pulse);
-    arcs.push({ line, curve, pulse, offset: from === "hyderabad" ? 0.45 : 0 });
+    arcs.push({ line, curve, pulse, offset: 0 });
   }
 
   // ---------- map hints: India and the EU as faint constellations on the globe ----------

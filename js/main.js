@@ -1,5 +1,5 @@
-import { createConstellation } from "./constellation.js?v=20261208b";
-import { initHobbies } from "./hobbies.js?v=20261208b";
+import { createConstellation } from "./constellation.js?v=20261224a";
+import { initHobbies } from "./hobbies.js?v=20261224a";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
@@ -29,7 +29,7 @@ $$("[data-portrait]").forEach((el) => {
 
 /* ---------------- Background data field: rising charts, formulas, constellation ---------------- */
 let datafield = null;
-import("./datafield.js?v=20261208b")
+import("./datafield.js?v=20261224a")
   .then((m) => { try { datafield = m.createDataField($("#datafield"), { reduced }); } catch (e) { console.warn("Data field unavailable", e); } })
   .catch((e) => console.warn("Data field failed to load", e));
 
@@ -37,7 +37,7 @@ import("./datafield.js?v=20261208b")
 let universe = null;
 const labels = {};
 $$(".city-label").forEach((el) => (labels[el.dataset.city] = el));
-import("./universe.js?v=20261208b")
+import("./universe.js?v=20261224a")
   .then((m) => {
     try { universe = m.createUniverse($("#universe"), { reduced, labels }); }
     catch (e) { console.warn("WebGL unavailable", e); document.body.classList.add("no-webgl"); }
@@ -234,7 +234,7 @@ function initWorkCarousel() {
 }
 initWorkCarousel();
 
-/* ---------------- Side project: snapshot tabs (ALL / RISK / VAR / CORR) ---------------- */
+/* ---------------- Side project: snapshot tabs (one per page of the terminal) ---------------- */
 (function initShots() {
   const img = $("#shot-img"), link = $("#shot-link");
   const tabs = $$(".shot-tabs button");
